@@ -3,7 +3,7 @@
 // При каждом обновлении файлов приложения меняй номер версии
 // в названии кеша (putees-v4 -> putees-v5) — кеш перезапишется.
 // ============================================================
-const CACHE = 'putees-v4';
+const CACHE = 'putees-v5';
 const ASSETS = [
   './', './index.html', './safety.html',
   './style.css', './data.js', './app.js', './safety.js',
