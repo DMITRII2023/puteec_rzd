@@ -36,7 +36,7 @@ button:disabled{opacity:.45;cursor:default}
 .field{margin-bottom:12px}
 .field label{display:block;font-weight:600;font-size:13px;margin-bottom:4px}
 .field input[type=text],.field input[type=date],.field textarea,.field select{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
-.field textarea{min-height:72px;resize:vertical;max-height:600px;overflow:auto;line-height:1.5}
+.field textarea{min-height:72px;resize:vertical}
 .field input:focus,.field textarea:focus{outline:2px solid #f3b6bf;border-color:var(--red)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:640px){.grid2{grid-template-columns:1fr}}
@@ -44,6 +44,17 @@ button:disabled{opacity:.45;cursor:default}
 .chip{border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:13px;background:#fff;cursor:pointer;user-select:none}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .chip.add{border-style:dashed;color:var(--muted)}
+.chip .x{display:inline-block;margin-left:7px;opacity:.55;font-weight:700;cursor:pointer}
+.chip .x:hover{opacity:1}
+.tagrow{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.tagrow:first-child{border-top:none}
+.tagrow .tname{font-weight:600;min-width:150px}
+.tagrow .cnt{font-size:12px;color:var(--muted);background:#f1f3f5;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.tagrow .ops{margin-left:auto;display:flex;gap:6px}
+.tagadd{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}}
+.taggroup{font-weight:700;font-size:14px;margin:12px 0 4px;padding:4px 8px;background:#f0f2f5;border-left:3px solid var(--red);border-radius:4px;display:flex;align-items:center;gap:8px}
+.tagcount{background:var(--red);color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:700}
+.tagadd input{flex:1;min-width:200px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
 .case{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fbfbfc}
 .trackrow{display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;margin-bottom:6px}
 .trackrow input{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px}
@@ -94,6 +105,12 @@ hr.sep{border:none;border-top:1px solid var(--line);margin:14px 0}
   </section>
 
   <section class="card">
+    <h2>Словарь тегов</h2>
+    <div class="muted" style="margin-bottom:8px">Общий список тегов для форм. «Удалить» убирает тег из всех документов — на сайте он исчезнет из фильтров сам, там словарь строится из документов автоматически.</div>
+    <div id="tagmgr"></div>
+  </section>
+
+  <section class="card">
     <h2>Готовый файл для GitHub</h2>
     <div class="muted" style="margin-bottom:10px">Нажми кнопку — скачается свежий <b>data.js</b>. Загрузи его в репозиторий: Add file → Upload files → Commit changes. Через минуту сайт обновится.</div>
     <div class="toolbar">
@@ -107,7 +124,18 @@ hr.sep{border:none;border-top:1px solid var(--line);margin:14px 0}
 <script src="data.js"></script>
 <script>
 'use strict';
-var TAGS = ['сигналист','ограждение места работ','пропуск подвижного состава','работа в окне','соседний путь','ПРЛ','столкновение с техникой','несвоевременное оповещение','переезд','мотовоз','травмирование','сход подвижного состава','стрелочный перевод','утикание рельсов','габарит','контактная сеть','гидравлический инструмент'];
+var DEFAULT_TAGS = ['сигналист','ограждение места работ','пропуск подвижного состава','работа в окне','соседний путь','ПРЛ','столкновение с техникой','несвоевременное оповещение','переезд','мотовоз','травмирование','сход подвижного состава','стрелочный перевод','утикание рельсов','габарит','контактная сеть','гидравлический инструмент'];
+function deriveSuggestions(docs){
+  var set = DEFAULT_TAGS.slice();
+  (docs||[]).forEach(function(d){ (d.tags||[]).forEach(function(t){ if(set.indexOf(t)<0) set.push(t); }); });
+  return set;
+}
+function dedupe(arr){
+  var out = [], seen = {};
+  (arr||[]).forEach(function(t){ if(t && !seen[t]){ seen[t]=1; out.push(t); } });
+  return out;
+}
+function jsq(s){ return esc(String(s)).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
 var LS_KEY = 'putees-editor-v1';
 var state = null;
 var editing = null;   // ссылка на редактируемый объект или null
@@ -131,7 +159,8 @@ function boot(){
   var base = {
     safety: grabConst('SAFETY_DOCS'),
     free: grabConst('FREE_DOCS'),
-    freq: grabConst('FREQUENT_DOCS')
+    freq: grabConst('FREQUENT_DOCS'),
+    tagsSug: deriveSuggestions(grabConst('SAFETY_DOCS'))
   };
   if(!base.safety.length && !base.free.length && !base.freq.length){
     showBanner('info', 'Не найден data.js рядом с editor.html — база пустая. Положи editor.html в одну папку с data.js и обнови страницу.');
@@ -140,10 +169,13 @@ function boot(){
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch(e){}
   if(saved){
-    var changed = JSON.stringify(saved) !== JSON.stringify(base);
+    var cmp = function(s){ return JSON.stringify([s.safety, s.free, s.freq]); };
+    var changed = cmp(saved) !== cmp(base);
     state = saved;
+    if(!Array.isArray(state.tagsSug) || !state.tagsSug.length) state.tagsSug = deriveSuggestions(state.safety);
     if(changed) showBanner('warn', 'В браузере есть правки, которых ещё нет на GitHub. Продолжай работу или скачай файл ниже. Кнопка «Сбросить» вернёт базу с сайта.', true);
   }
+  renderTags();
   renderList(); renderFree(); renderFreq();
 }
 
@@ -211,15 +243,19 @@ function renderForm(){
     field('date','date','Дата (ГГГГ-ММ-ДД)', d.date) +
     field('text','dateLabel','Дата как показываем', d.dateLabel) +
     '</div>';
-  f += field('textarea','title','Заголовок', d.title);
-  if(d.type==='telegram') f += field('textarea','address','Кому (адресат)', d.address);
-  if(d.type==='spravka')  f += field('textarea','place','Место события', d.place);
+  f += field('text','title','Заголовок', d.title);
+  if(d.type==='telegram') f += field('text','address','Кому (адресат)', d.address);
+  if(d.type==='spravka')  f += field('text','place','Место события', d.place);
   f += '<div class="field"><label>Краткое описание (видно в списке)</label>' +
        '<textarea data-f="summary">'+esc(d.summary)+'</textarea></div>';
-  f += '<div class="field"><label>Теги</label><div class="chips" id="tagchips">';
+  f += '<div class="field"><label>Теги — крестик на чипсе убирает тег из документа</label><div class="chips" id="tagchips">';
   var set = {}; (d.tags||[]).forEach(function(t){ set[t]=1; });
-  TAGS.concat((d.tags||[]).filter(function(t){ return TAGS.indexOf(t)<0; })).forEach(function(t){
-    f += '<span class="chip'+(set[t]?' on':'')+'" data-tag="'+attr(t)+'" onclick="ui.toggleTag(this)">'+esc(t)+'</span>';
+  (d.tags||[]).forEach(function(t){
+    f += '<span class="chip on" data-tag="'+attr(t)+'" onclick="ui.toggleTag(this)">'+esc(t)+
+         '<span class="x" data-x="1" onclick="ui.removeTag(event,this)" title="Убрать тег из документа">×</span></span>';
+  });
+  (state.tagsSug||[]).forEach(function(t){
+    if(!set[t]) f += '<span class="chip" data-tag="'+attr(t)+'" onclick="ui.toggleTag(this)">'+esc(t)+'</span>';
   });
   f += '<span class="chip add" onclick="ui.addTag()">+ свой тег</span></div></div>';
 
@@ -234,9 +270,9 @@ function renderForm(){
     });
     f += '<button class="small" onclick="ui.addCase()">+ Добавить случай</button>';
   } else {
-    f += field('textarea','event','Что произошло (событие)', d.event);
-    f += field('textarea','window','Окно и предупреждение', d.window);
-    f += field('textarea','cause','Предварительная причина', d.cause);
+    f += field('text','event','Что произошло (событие)', d.event);
+    f += field('text','window','Окно и предупреждение', d.window);
+    f += field('text','cause','Предварительная причина', d.cause);
     f += '<div class="field"><label>Последствия</label><textarea data-f="consequences">'+esc(d.consequences)+'</textarea></div>';
     f += '<h3>Характеристика участка</h3>';
     (d.track||[]).forEach(function(r,i){
@@ -253,12 +289,6 @@ function renderForm(){
     node.addEventListener('input', onField);
     node.addEventListener('change', onField);
   });
-  el.querySelectorAll('textarea').forEach(grow);
-}
-
-function grow(t){
-  t.style.height='auto';
-  t.style.height=Math.min(t.scrollHeight,600)+'px';
 }
 
 function field(kind, name, label, val, i){
@@ -270,7 +300,6 @@ function field(kind, name, label, val, i){
 
 function onField(e){
   var n = e.target, f = n.getAttribute('data-f'), i = n.getAttribute('data-i');
-  if(n.tagName==='TEXTAREA') grow(n);
   if(!editing || !f) return;
   if(f==='case-time') editing.cases[i].time = n.value;
   else if(f==='case-place') editing.cases[i].place = n.value;
@@ -306,13 +335,13 @@ var ui = {
     if(state.safety.indexOf(editing) < 0) state.safety.push(editing);
     persist();
     document.getElementById('editor-msg').innerHTML = '<div class="ok">Сохранено в браузере. Не забудь скачать data.js и залить на GitHub.</div>';
-    renderList();
+    renderList(); renderTags();
   },
   del: function(id){
     if(!confirm('Удалить документ из базы? Правку можно отменить только сбросом.')) return;
     state.safety = state.safety.filter(function(d){return d.id!==id;});
     if(editing && editing.id===id) ui.closeEditor();
-    persist(); renderList();
+    persist(); renderList(); renderTags();
   },
   dup: function(id){
     var src = state.safety.find(function(d){return d.id===id;});
@@ -325,13 +354,51 @@ var ui = {
     var i = editing.tags.indexOf(t);
     if(i<0) editing.tags.push(t); else editing.tags.splice(i,1);
     el.classList.toggle('on');
-    persist();
+    persist(); renderTags();
+  },
+  removeTag: function(e, el){
+    e.stopPropagation();
+    var t = el.getAttribute('data-tag');
+    editing.tags = editing.tags || [];
+    var i = editing.tags.indexOf(t);
+    if(i>=0) editing.tags.splice(i,1);
+    persist(); renderForm(); renderTags();
   },
   addTag: function(){
-    var t = prompt('Новый тег (лучше из словаря):');
+    var t = prompt('Новый тег (одно-два слова):');
     if(!t) return; t = t.trim();
-    if(t && TAGS.indexOf(t)<0) TAGS.push(t);
-    if(t && editing.tags.indexOf(t)<0){ editing.tags.push(t); persist(); renderForm(); }
+    if(!t) return;
+    if(state.tagsSug.indexOf(t)<0) state.tagsSug.push(t);
+    editing.tags = editing.tags || [];
+    if(editing.tags.indexOf(t)<0) editing.tags.push(t);
+    persist(); renderForm(); renderTags();
+  },
+  addDictTag: function(){
+    var inp = document.getElementById('newdicttag');
+    var t = (inp.value||'').trim();
+    if(!t) return;
+    if(state.tagsSug.indexOf(t)<0) state.tagsSug.push(t);
+    persist(); inp.value=''; renderTags();
+  },
+  renameTag: function(t){
+    var nt = prompt('Новое имя тега — заменится во всех документах:', t);
+    if(!nt) return; nt = nt.trim();
+    if(!nt || nt===t) return;
+    state.safety.forEach(function(d){
+      if((d.tags||[]).indexOf(t)>=0) d.tags = dedupe(d.tags.map(function(x){ return x===t?nt:x; }));
+    });
+    if(editing && (editing.tags||[]).indexOf(t)>=0) editing.tags = dedupe(editing.tags.map(function(x){ return x===t?nt:x; }));
+    state.tagsSug = dedupe(state.tagsSug.map(function(x){ return x===t?nt:x; }));
+    persist(); renderList(); renderTags(); if(editing) renderForm();
+  },
+  deleteTag: function(t){
+    if(!confirm('Убрать тег «'+t+'» из всех документов и словаря? На сайте он исчезнет из фильтров.')) return;
+    state.safety.forEach(function(d){
+      if((d.tags||[]).indexOf(t)>=0) d.tags = d.tags.filter(function(x){ return x!==t; });
+    });
+    if(editing && (editing.tags||[]).indexOf(t)>=0) editing.tags = editing.tags.filter(function(x){ return x!==t; });
+    state.tagsSug = state.tagsSug.filter(function(x){ return x!==t; });
+    persist(); renderList(); renderTags(); if(editing) renderForm();
   },
   addCase: function(){ editing.cases.push({time:'',place:'',text:'',causes:[]}); persist(); renderForm(); },
   delCase: function(i){ editing.cases.splice(i,1); persist(); renderForm(); },
@@ -378,6 +445,53 @@ var ui = {
 };
 window.ui = ui;
 
+// ---------- словарь тегов ----------
+function renderTags(){
+  var counts = {}, cats = {};
+  state.safety.forEach(function(d){
+    var c = d.category;
+    (d.tags||[]).forEach(function(t){
+      counts[t] = (counts[t]||0)+1;
+      cats[t] = cats[t] || {};
+      cats[t][c] = 1;
+    });
+  });
+  var names = (state.tagsSug||[]).slice();
+  Object.keys(counts).forEach(function(t){ if(names.indexOf(t)<0) names.push(t); });
+  names.sort(function(a,b){ return a.localeCompare(b,'ru'); });
+
+  // группировка по категориям
+  var groups = { both: [], bd: [], ot: [], none: [] };
+  names.forEach(function(t){
+    var cl = Object.keys(cats[t]||{});
+    if(!counts[t]) groups.none.push(t);
+    else if(cl.length>1) groups.both.push(t);
+    else groups[cl[0]].push(t);
+  });
+
+  var total = names.length;
+  var unused = groups.none.length;
+  var h = '<div class="muted" style="margin-bottom:8px">Всего тегов: <b>'+total+'</b> · используются: <b>'+(total-unused)+'</b> · не используется: <b>'+unused+'</b></div>';
+  var gOrder = [ ['both','Общие — встречаются в обеих категориях'], ['bd','Безопасность движения'], ['ot','Охрана труда'], ['none','Не используется'] ];
+  gOrder.forEach(function(g){
+    var list = groups[g[0]];
+    if(!list.length) return;
+    h += '<div class="taggroup">'+g[1]+' <span class="tagcount">'+list.length+'</span></div>';
+    list.forEach(function(t){
+      var c = counts[t]||0;
+      h += '<div class="tagrow"><span class="tname">'+esc(t)+'</span>' +
+        '<span class="cnt">'+(c? c+' док.' : '—')+'</span>' +
+        '<span class="ops"><button class="small" onclick="ui.renameTag(\''+jsq(t)+'\')">Переименовать</button>' +
+        '<button class="small" onclick="ui.deleteTag(\''+jsq(t)+'\')">Удалить</button></span></div>';
+    });
+  });
+  if(!total) h += '<div class="muted">Тегов пока нет — добавь первый ниже или через «+ свой тег» в форме документа.</div>';
+  h += '<div class="tagadd"><input id="newdicttag" placeholder="Новый тег (появится подсказкой в формах)"><button class="small primary" onclick="ui.addDictTag()">+ Добавить</button></div>';
+  document.getElementById('tagmgr').innerHTML = h;
+  var inp = document.getElementById('newdicttag');
+  if(inp) inp.addEventListener('keydown', function(e){ if(e.key==='Enter') ui.addDictTag(); });
+}
+
 // ---------- бесплатные и частые ----------
 function renderFree(){
   var h = '';
@@ -385,7 +499,7 @@ function renderFree(){
     h += '<div class="docrow"><div class="info" style="flex:3">' +
       '<input data-f="free-title" data-i="'+i+'" value="'+attr(d.title)+'" placeholder="Название" style="width:100%;font:inherit;font-weight:600;padding:6px 8px;border:1px solid var(--line);border-radius:8px">' +
       '<input data-f="free-meta" data-i="'+i+'" value="'+attr(d.meta)+'" placeholder="Реквизиты (редакция, № приказа)" style="width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:4px">' +
-      '<textarea data-f="free-summary" data-i="'+i+'" placeholder="Краткое описание" style="width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:4px;min-height:48px;resize:vertical">'+esc(d.summary)+'</textarea>' +
+      '<textarea data-f="free-summary" data-i="'+i+'" placeholder="Краткое описание" style="width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:4px;min-height:48px">'+esc(d.summary)+'</textarea>' +
       '</div><div class="ops"><button class="small" onclick="ui.delFree('+i+')">✕</button></div></div>';
   });
   document.getElementById('free-list').innerHTML = h;
