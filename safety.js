@@ -1,204 +1,240 @@
-/* ПУТЕЕЦ — страница "Безопасность движения": поиск, фильтры, карточки, пейволл */
-(function () {
-  var $ = function (s) { return document.querySelector(s); };
-  var state = { cat: "all", type: "all", tag: null, query: "", openId: null };
+// ============================================================
+// Путеец — страница раздела «Безопасность движения»
+// Телеграммы и оперативные справки в одном списке:
+// фильтры по категории (БД / ОТ), типу (телеграмма / справка),
+// фильтр по тегам, поиск.
+// ============================================================
 
-  var params = new URLSearchParams(location.search);
-  var pCat = params.get("cat"), pType = params.get("type"), pTag = params.get("tag"), pDoc = params.get("doc");
-  if (pCat === "bd" || pCat === "ot") state.cat = pCat;
-  if (pType === "telegram" || pType === "spravka") state.type = pType;
-  if (pTag) state.tag = pTag;
-  if (pDoc) state.openId = pDoc;
+const TYPE_LABEL = { telegram: 'телеграмма', spravka: 'справка' };
+const CAT_LABEL  = { bd: 'безопасность движения', ot: 'охрана труда' };
 
-  function isSub() { return localStorage.getItem("puteets_sub") === "1"; }
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  }
-  function fmtDate(iso) {
-    if (!iso) return "";
-    var p = iso.split("-");
-    return p[2] + "." + p[1] + "." + p[0];
-  }
-  function badgeType(t) {
-    return t === "spravka" ? '<span class="badge badge-type-spravka">справка</span>'
-                           : '<span class="badge badge-type-telegram">телеграмма</span>';
-  }
-  function badgeCat(c) {
-    return c === "ot" ? '<span class="badge badge-ot">охрана труда</span>'
-                      : '<span class="badge badge-bd">безопасность движения</span>';
-  }
-  function norm(s) { return String(s == null ? "" : s).toLowerCase(); }
+const state = {
+  cat: 'all',
+  type: 'all',
+  tag: null,
+  query: '',
+  unlocked: localStorage.getItem('puteec_unlock') === 'yes',
+  detailId: null
+};
 
-  function filtered() {
-    return (window.DOCS || []).filter(function (d) {
-      if (state.cat !== "all" && d.category !== state.cat) return false;
-      if (state.type !== "all" && d.type !== state.type) return false;
-      if (state.tag && (d.tags || []).indexOf(state.tag) === -1) return false;
-      if (state.query) {
-        var q = norm(state.query.trim());
-        if (!q) return true;
-        var hay = [d.number, d.date, d.title, d.summary, d.address, (d.tags || []).join(" "),
-                   d.cause, d.consequences,
-                   (d.cases || []).map(function (c) { return c.header + " " + c.meta + " " + c.text + " " + c.cause; }).join(" "),
-                   (d.what || []).map(function (w) { return w.header + " " + w.text; }).join(" ")].join(" ");
-        if (norm(hay).indexOf(q) === -1) return false;
-      }
-      return true;
-    }).sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); });
-  }
-
-  function chip(label, active, onclick) {
-    return '<button class="chip' + (active ? " chip-active" : "") + '" onclick="' + onclick + '">' + esc(label) + '</button>';
-  }
-
-  function renderChips() {
-    var docs = window.DOCS || [];
-    var catEl = $("#chips-cat"), typeEl = $("#chips-type"), tagEl = $("#chips-tags");
-    if (catEl) {
-      catEl.innerHTML =
-        chip("Все", state.cat === "all", "setCat('all')") +
-        chip("Безопасность движения · " + docs.filter(function (d) { return d.category === "bd"; }).length,
-             state.cat === "bd", "setCat('bd')") +
-        chip("Охрана труда · " + docs.filter(function (d) { return d.category === "ot"; }).length,
-             state.cat === "ot", "setCat('ot')");
-    }
-    if (typeEl) {
-      typeEl.innerHTML =
-        chip("Все типы", state.type === "all", "setType('all')") +
-        chip("Телеграммы · " + docs.filter(function (d) { return d.type === "telegram"; }).length,
-             state.type === "telegram", "setType('telegram')") +
-        chip("Справки · " + docs.filter(function (d) { return d.type === "spravka"; }).length,
-             state.type === "spravka", "setType('spravka')");
-    }
-    if (tagEl) {
-      var counts = {};
-      docs.forEach(function (d) { (d.tags || []).forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
-      var tags = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
-      tagEl.innerHTML = chip("Все теги", !state.tag, "setTag(null)") +
-        tags.map(function (t) { return chip(t + " · " + counts[t], state.tag === t, "setTag('" + t + "')"); }).join("");
-    }
-  }
-
-  function renderList() {
-    var list = filtered();
-    var el = $("#doc-list");
-    if (el) {
-      el.innerHTML = list.map(function (d) {
-        var tagChips = (d.tags || []).map(function (t) {
-          return '<span class="chip chip-mini" onclick="event.stopPropagation();setTag(\'' + t + '\')">' + esc(t) + '</span>';
-        }).join(" ");
-        return '<div class="doc-item locked" onclick="openDoc(\'' + esc(d.id) + '\')">' +
-          '<div class="doc-title">🔒 ' + esc(d.title) + '</div>' +
-          '<div class="doc-sub">' + esc(d.number) + ' · ' + fmtDate(d.date) + '</div>' +
-          '<div class="doc-summary">' + esc(d.summary) + '</div>' +
-          '<div class="doc-tagsline">' + tagChips + '</div>' +
-          '<div class="doc-actions">' + badgeType(d.type) + badgeCat(d.category) +
-          '<span class="badge badge-premium">подписка</span>' +
-          '<button class="btn-sm" onclick="event.stopPropagation();openDoc(\'' + esc(d.id) + '\')">Открыть</button></div></div>';
-      }).join("") || '<div class="empty-state">Ничего не найдено. Измени фильтры или запрос.</div>';
-    }
-    var c = $("#shown-counter");
-    if (c) c.textContent = "Показано: " + list.length + " из " + (window.DOCS || []).length;
-  }
-
-  function block(h, m, t, c) {
-    var html = '<div class="case-block"><div class="case-header">' + esc(h) + '</div>';
-    if (m) html += '<div class="case-meta">' + esc(m) + '</div>';
-    html += '<div class="case-text">' + esc(t) + '</div>';
-    if (c) html += '<div class="cause-line">' + esc(c) + '</div>';
-    return html + '</div>';
-  }
-
-  function renderDetail(d) {
-    var el = $("#detail");
-    var html = '<button class="back-link" onclick="closeDoc()">← К списку</button>';
-    html += '<div class="doc-badges">' + badgeType(d.type) + badgeCat(d.category) + '</div>';
-    html += '<h2 class="detail-title">' + esc(d.title) + '</h2>';
-    html += '<div class="detail-meta">' + esc(d.number) + ' · ' + fmtDate(d.date) + '</div>';
-    html += '<div class="detail-address">' + esc(d.address) + '</div>';
-    var tagChips = (d.tags || []).map(function (t) {
-      return '<span class="chip chip-mini" onclick="setTag(\'' + t + '\');openDoc(null)">' + esc(t) + '</span>';
-    }).join(" ");
-    html += '<div class="doc-tagsline">' + tagChips + '</div>';
-    html += '<div class="summary-block"><div class="case-header">Кратко</div><div class="case-text">' + esc(d.summary) + '</div></div>';
-
-    if (!isSub()) {
-      html += '<div class="paywall"><div class="paywall-title">🔒 Полный разбор доступен по подписке</div>' +
-        '<div class="paywall-text">По подписке открываются: подробный разбор случаев, предварительные причины, последствия, характеристика участка, полный текст и скан документа.</div>' +
-        '<div class="paywall-price">100 ₽ в месяц</div>' +
-        '<button class="btn-primary" onclick="subscribe()">Оформить подписку</button>' +
-        '<button class="btn-ghost" onclick="unlockTest()">Разблокировать для теста</button></div>';
-    } else {
-      if (d.type === "spravka") {
-        (d.what || []).forEach(function (w) { html += block(w.header, null, w.text, null); });
-        if (d.cause) html += '<div class="cause-block"><div class="cause-header">Предварительная причина</div><div class="cause-text">' + esc(d.cause) + '</div></div>';
-        if (d.consequences) html += block("Последствия", null, d.consequences, null);
-        if (d.track && d.track.rows) {
-          html += '<div class="case-header" style="margin-top:16px">Характеристика участка</div><table class="track-table">';
-          d.track.rows.forEach(function (r) {
-            html += '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>';
-          });
-          html += '</table>';
-        }
-      } else {
-        (d.cases || []).forEach(function (c) { html += block(c.header, c.meta, c.text, c.cause); });
-      }
-      html += '<div class="case-header" style="margin-top:16px">Полный текст документа</div>';
-      html += '<div class="fulltext">' + esc(d.fullText) + '</div>';
-      html += '<div class="scan-placeholder">Скан документа — место для загрузки PDF или фото</div>';
-    }
-    el.innerHTML = html;
-  }
-
-  function syncUrl() {
-    var q = new URLSearchParams();
-    if (state.cat !== "all") q.set("cat", state.cat);
-    if (state.type !== "all") q.set("type", state.type);
-    if (state.tag) q.set("tag", state.tag);
-    if (state.openId) q.set("doc", state.openId);
-    var s = q.toString();
-    history.replaceState(null, "", s ? "?" + s : location.pathname);
-  }
-
-  window.setCat = function (v) { state.cat = v; renderAll(); };
-  window.setType = function (v) { state.type = v; renderAll(); };
-  window.setTag = function (t) { state.tag = t; state.openId = null; renderAll(); };
-  window.openDoc = function (id) {
-    state.openId = id;
-    renderAll();
-    if (id) window.scrollTo(0, 0);
-  };
-  window.closeDoc = function () { state.openId = null; renderAll(); };
-  window.subscribe = function () {
-    alert("Демо-режим: здесь будет оплата через ЮKassa / RuStore Payments.\nСтоимость подписки — 100 ₽ в месяц.");
-  };
-  window.unlockTest = function () {
-    localStorage.setItem("puteets_sub", "1");
-    renderAll();
-  };
-
-  function renderAll() {
-    renderChips();
-    var hasDetail = !!state.openId;
-    var d = null;
-    if (hasDetail) d = (window.DOCS || []).filter(function (x) { return x.id === state.openId; })[0];
-    if (!d) hasDetail = false;
-    $("#list-view").classList.toggle("hidden", hasDetail);
-    $("#detail").classList.toggle("hidden", !hasDetail);
-    if (hasDetail) renderDetail(d); else renderList();
-    syncUrl();
-  }
-
-  var search = $("#search");
-  if (search) search.addEventListener("input", function () {
-    state.query = this.value;
-    state.openId = null;
-    renderAll();
-  });
-
-  if (pDoc) {
-    var d0 = (window.DOCS || []).filter(function (x) { return x.id === pDoc; })[0];
-    if (!d0) state.openId = null;
-  }
-  renderAll();
+// --- Читаем параметры адресной строки: ?cat=ot&tag=... и #id документа ---
+(function initFromUrl() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('cat') === 'ot' || params.get('cat') === 'bd') state.cat = params.get('cat');
+  const t = params.get('tag');
+  if (t) state.tag = t;
+  if (location.hash) state.detailId = location.hash.slice(1);
 })();
+
+const byDate = (a, b) => (b.date || '').localeCompare(a.date || '');
+
+function filtered() {
+  return SAFETY_DOCS
+    .filter(d => state.cat === 'all' || d.category === state.cat)
+    .filter(d => state.type === 'all' || d.type === state.type)
+    .filter(d => !state.tag || (d.tags || []).includes(state.tag))
+    .filter(d => {
+      if (!state.query) return true;
+      const q = state.query.toLowerCase();
+      return [d.number, d.dateLabel, d.title, d.summary, (d.tags || []).join(' '), d.place || '']
+        .join(' ').toLowerCase().includes(q);
+    })
+    .sort(byDate);
+}
+
+// ===== Чипсы тегов (строятся из базы автоматически) =====
+function tagList() {
+  const counts = new Map();
+  SAFETY_DOCS.forEach(d => (d.tags || []).forEach(t => counts.set(t, (counts.get(t) || 0) + 1)));
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ru'));
+}
+
+function renderTagChips() {
+  const box = document.getElementById('chips-tags');
+  box.innerHTML = '';
+  const all = document.createElement('button');
+  all.className = 'chip' + (state.tag ? '' : ' active');
+  all.dataset.tag = 'all';
+  all.type = 'button';
+  all.textContent = 'Все теги';
+  box.append(all);
+  tagList().forEach(([t, n]) => {
+    const chip = document.createElement('button');
+    chip.className = 'chip' + (state.tag === t ? ' active' : '');
+    chip.dataset.tag = t;
+    chip.type = 'button';
+    chip.textContent = t + ' · ' + n;
+    box.append(chip);
+  });
+}
+
+function bindTagChips() {
+  const box = document.getElementById('chips-tags');
+  box.addEventListener('click', e => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    state.tag = chip.dataset.tag === 'all' ? null : chip.dataset.tag;
+    box.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.tag === (state.tag || 'all')));
+    renderList();
+  });
+}
+
+// ===== Список =====
+function listItem(d) {
+  const item = document.createElement('article');
+  item.className = 'doc-item' + (state.unlocked ? '' : ' locked');
+  item.innerHTML =
+    '<div class="row-badges">' +
+      '<span class="badge-type ' + d.type + '">' + TYPE_LABEL[d.type] + '</span>' +
+      '<span class="badge-cat">' + CAT_LABEL[d.category] + '</span>' +
+    '</div>' +
+    '<h3>' + d.title + '</h3>' +
+    '<div class="doc-meta">' + d.number + ' от ' + d.dateLabel + '</div>' +
+    '<p class="doc-summary">' + d.summary + '</p>' +
+    '<div class="tags">' + (d.tags || []).map(t => '<span class="tagchip" data-tag="' + t + '">' + t + '</span>').join('') + '</div>' +
+    '<div class="doc-actions">' +
+      '<span class="tag ' + (state.unlocked ? 'free' : 'premium') + '">' +
+        (state.unlocked ? 'подписка активна' : 'подписка') + '</span>' +
+      '<button class="btn" type="button">Открыть</button>' +
+    '</div>';
+  // клик по тегу в карточке = фильтр по этому тегу
+  item.querySelectorAll('.tagchip').forEach(chip => {
+    chip.addEventListener('click', () => applyTag(chip.dataset.tag));
+  });
+  item.querySelector('button').addEventListener('click', () => showDetail(d.id));
+  return item;
+}
+
+function renderList() {
+  const list = document.getElementById('doc-list');
+  const detail = document.getElementById('detail-root');
+  detail.innerHTML = '';
+  list.innerHTML = '';
+  const docs = filtered();
+  document.getElementById('count').textContent =
+    'Показано: ' + docs.length + ' из ' + SAFETY_DOCS.length;
+  list.append(...docs.map(listItem));
+  if (state.detailId) {
+    const d = SAFETY_DOCS.find(x => x.id === state.detailId);
+    if (d) showDetail(d.id, true);
+  }
+}
+
+function applyTag(tag) {
+  state.tag = (state.tag === tag) ? null : tag;
+  state.detailId = null;
+  document.getElementById('detail-root').innerHTML = '';
+  try { history.replaceState(null, '', 'safety.html'); } catch (e) {}
+  const box = document.getElementById('chips-tags');
+  box.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.tag === (state.tag || 'all')));
+  renderList();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ===== Детальная карточка =====
+function caseBlock(c) {
+  return '<div class="block"><h4>' + c.time + ' — ' + c.place + '</h4>' +
+    '<p>' + c.text + '</p>' +
+    (c.causes ? '<p><strong>Предварительные причины:</strong></p><ul>' +
+      c.causes.map(x => '<li>' + x + '</li>').join('') + '</ul>' : '') +
+    '</div>';
+}
+
+function detailHtml(d) {
+  let body = '';
+  if (d.type === 'spravka') {
+    body +=
+      (d.event ? '<div class="block"><h4>Что произошло</h4><p>' + d.event + '</p>' +
+        (d.place ? '<p><strong>Место:</strong> ' + d.place + '</p>' : '') + '</div>' : '') +
+      (d.window ? '<div class="block"><h4>Окно и предупреждение</h4><p>' + d.window + '</p></div>' : '') +
+      (d.cause ? '<div class="block"><h4>Предварительная причина</h4><p>' + d.cause + '</p></div>' : '') +
+      (d.consequences ? '<div class="block"><h4>Последствия</h4><p>' + d.consequences + '</p></div>' : '') +
+      (d.track ? '<div class="block"><h4>Характеристика участка</h4><table class="kv-table"><tbody>' +
+        d.track.map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('') +
+        '</tbody></table></div>' : '');
+  } else {
+    body += d.cases
+      ? d.cases.map(caseBlock).join('')
+      : '<div class="block"><p>' + (d.full || d.summary) + '</p></div>';
+    if (d.address) body = '<div class="block"><h4>Адресаты</h4><p>' + d.address + '</p></div>' + body;
+  }
+
+  if (!state.unlocked) {
+    body += '<div class="paywall">' +
+      '<p>Полный текст и скан документа доступны по подписке.</p>' +
+      '<div class="row">' +
+        '<button class="btn" id="pay-btn" type="button">Оформить подписку — 100 &#8381;/мес</button>' +
+        '<button class="btn ghost" id="test-unlock" type="button">Разблокировать для теста</button>' +
+      '</div></div>';
+  } else {
+    body += '<div class="paywall" style="border-color:#1e7b34;background:#f4fbf6">' +
+      '<p><strong>Подписка активна.</strong> Ниже — полный текст (скан будет добавлен по мере оцифровки).</p></div>';
+  }
+
+  return '<a class="back-link" href="safety.html' +
+      (state.cat !== 'all' ? '?cat=' + state.cat : '') + '" id="back-to-list">← Назад к списку</a>' +
+    '<article class="detail">' +
+      '<div class="row-badges">' +
+        '<span class="badge-type ' + d.type + '">' + TYPE_LABEL[d.type] + '</span>' +
+        '<span class="badge-cat">' + CAT_LABEL[d.category] + '</span>' +
+      '</div>' +
+      '<h2>' + d.title + '</h2>' +
+      '<div class="doc-meta">' + d.number + ' от ' + d.dateLabel + '</div>' +
+      '<div class="tags">' + (d.tags || []).map(t =>
+        '<button class="tagchip clickable" data-tag="' + t + '" type="button">' + t + '</button>').join('') + '</div>' +
+      '<p><strong>Кратко:</strong> ' + d.summary + '</p>' +
+      body +
+    '</article>';
+}
+
+function showDetail(id, noScroll) {
+  state.detailId = id;
+  try { history.replaceState(null, '', '#' + id); } catch (e) {}
+  const d = SAFETY_DOCS.find(x => x.id === id);
+  const root = document.getElementById('detail-root');
+  const list = document.getElementById('doc-list');
+  list.innerHTML = '';
+  root.innerHTML = detailHtml(d);
+  // клик по тегу в карточке — фильтр по нему
+  root.querySelectorAll('.tagchip[data-tag]').forEach(chip => {
+    chip.addEventListener('click', () => applyTag(chip.dataset.tag));
+  });
+  const pay = document.getElementById('pay-btn');
+  if (pay) pay.addEventListener('click', () => alert('Демо-режим: здесь будет подключена оплата подписки.'));
+  const test = document.getElementById('test-unlock');
+  if (test) test.addEventListener('click', () => {
+    state.unlocked = true;
+    localStorage.setItem('puteec_unlock', 'yes');
+    showDetail(id);
+  });
+  const back = document.getElementById('back-to-list');
+  if (back) back.addEventListener('click', () => {
+    state.detailId = null;
+    try { history.replaceState(null, '', 'safety.html' + (state.cat !== 'all' ? '?cat=' + state.cat : '')); } catch (e) {}
+  });
+  if (!noScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ===== Фильтры =====
+function bindChips(containerId, key) {
+  const box = document.getElementById(containerId);
+  box.addEventListener('click', e => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    state[key] = chip.dataset[key === 'cat' ? 'cat' : 'type'];
+    box.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === chip));
+    renderList();
+  });
+}
+bindChips('chips-cat', 'cat');
+bindChips('chips-type', 'type');
+bindTagChips();
+renderTagChips();
+
+document.getElementById('search').addEventListener('input', function () {
+  state.query = this.value.trim();
+  renderList();
+});
+
+renderList();

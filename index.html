@@ -3,50 +3,59 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#E21A1A">
 <title>Путеец — документы и телеграммы</title>
-<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#E21A1A">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
 </head>
 <body>
-<div id="offline-bar" class="offline-bar">📡 Нет сети — показана сохранённая версия</div>
-
-<header class="app-header">
-  <div class="logo">
-    <div class="logo-icon">🚆</div>
-    <div class="logo-text">
-      <span class="logo-name">ПУТЕЕЦ</span>
-      <span class="logo-sub">документы и телеграммы</span>
-    </div>
-  </div>
+<header class="topbar">
+  <a class="logo" href="index.html">
+    <span class="logo-text">ПУТЕЕЦ</span>
+  </a>
   <div class="user-status">
-    <button id="install-btn" class="btn-outline" hidden>Установить</button>
-    <span id="user-role" class="user-role">Гость</span>
-    <button id="login-btn" class="btn-sm" onclick="alert('Вход появится на этапе оплаты подписки')">Войти</button>
+    <span id="user-role">Гость</span>
+    <button id="login-btn" class="btn ghost" type="button">Войти</button>
   </div>
 </header>
 
 <main class="container">
-  <div class="counters-row" id="counters-row"></div>
+  <h1 class="page-title">Документы</h1>
 
-  <h2 class="page-title">Разделы</h2>
-  <div class="section-list" id="section-list"></div>
+  <div class="stats reveal">
+    <div><div class="stat-num red" id="stat-month">—</div><div class="stat-cap">за месяц</div></div>
+    <div><div class="stat-num red" id="stat-year">—</div><div class="stat-cap">за год</div></div>
+    <div><div class="stat-num" id="stat-total">—</div><div class="stat-cap">всего</div></div>
+  </div>
+  <div class="red-rule"></div>
+  <p class="hint">Новые документы опубликованы в разделах:</p>
+  <nav class="sections-list reveal">
+    <a href="safety.html">Безопасность движения — телеграммы и справки&nbsp;<span class="tag premium">подписка</span></a>
+    <a href="safety.html?cat=ot">Телеграммы по охране труда&nbsp;<span class="tag premium">подписка</span></a>
+    <a href="#free">Инструкции и правила&nbsp;<span class="tag free">бесплатно</span></a>
+  </nav>
 
-  <h2 class="page-title">Часто запрашиваемые документы</h2>
-  <div class="document-list" id="free-list"></div>
+  <h2 class="section-title" id="free">Инструкции и правила</h2>
+  <div id="list-free" class="doc-list"></div>
 
-  <h2 class="page-title">Последние телеграммы и справки</h2>
-  <div class="document-list" id="bd-preview"></div>
+  <h2 class="section-title">Безопасность движения</h2>
+  <p class="hint">Телеграммы и оперативные справки: разборы нарушений, причины, последствия и характеристика участков. <a href="safety.html">Все документы и фильтры&nbsp;→</a></p>
+  <div id="list-safety" class="doc-list"></div>
 
-  <a class="link-all" href="safety.html">Все документы и фильтры →</a>
+  <h2 class="section-title">Телеграммы по охране труда</h2>
+  <p class="hint"><a href="safety.html?cat=ot">Все документы раздела&nbsp;→</a></p>
+  <div id="list-ot" class="doc-list"></div>
+
+  <h2 class="section-title">Часто запрашиваемые документы</h2>
+  <div id="list-frequent" class="doc-list"></div>
 </main>
 
-<footer class="app-footer">Для работников пути · Версия 0.3 · PWA</footer>
+<footer class="app-footer">Путеец — для работников пути. Прототип 0.4</footer>
 
 <script src="data.js"></script>
-<script src="pwa.js"></script>
 <script src="app.js"></script>
+<script src="pwa.js" defer></script>
 </body>
 </html>
