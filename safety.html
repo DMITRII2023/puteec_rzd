@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#E21A1A">
+<title>Безопасность движения — Путеец</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="offline-bar" class="offline-bar">📡 Нет сети — показана сохранённая версия</div>
+
+<header class="app-header">
+  <div class="logo">
+    <div class="logo-icon">🚆</div>
+    <div class="logo-text">
+      <span class="logo-name">ПУТЕЕЦ</span>
+      <span class="logo-sub">документы и телеграммы</span>
+    </div>
+  </div>
+  <div class="user-status">
+    <button id="install-btn" class="btn-outline" hidden>Установить</button>
+    <span id="user-role" class="user-role">Гость</span>
+    <button id="login-btn" class="btn-sm" onclick="alert('Вход появится на этапе оплаты подписки')">Войти</button>
+  </div>
+</header>
+
+<main class="container">
+  <div class="section-head">
+    <a class="back-link" href="index.html">← Главная</a>
+    <h2 class="page-title">Телеграммы и справки</h2>
+  </div>
+
+  <input id="search" class="search-input" type="text" placeholder="Поиск по номеру, дате, причине, тегам…">
+  <div class="chips-row" id="chips-cat"></div>
+  <div class="chips-row" id="chips-type"></div>
+  <div class="chips-row" id="chips-tags"></div>
+  <div class="counter-line" id="shown-counter"></div>
+
+  <div id="list-view">
+    <div class="document-list" id="doc-list"></div>
+  </div>
+  <div id="detail" class="detail hidden"></div>
+</main>
+
+<footer class="app-footer">Для работников пути · Версия 0.3 · PWA</footer>
+
+<script src="data.js"></script>
+<script src="pwa.js"></script>
+<script src="safety.js"></script>
+</body>
+</html>

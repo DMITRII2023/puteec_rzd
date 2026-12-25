@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Телеграмма — Путеец</title>
+<style>
+:root{
+  --rzd-red:#E21A1A;
+  --rzd-dark:#1a1a1a;
+  --gray-bg:#f4f4f4;
+  --line:#e2e2e2;
+  --text:#222;
+  --muted:#6b6b6b;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:"PT Sans",Arial,Helvetica,sans-serif;
+  background:var(--gray-bg);
+  color:var(--text);
+  font-size:16px;
+  line-height:1.5;
+}
+/* ---------- Шапка ---------- */
+.app-header{
+  background:var(--rzd-red);
+  color:#fff;
+  padding:12px 16px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  position:sticky;
+  top:0;
+  z-index:10;
+  box-shadow:0 2px 6px rgba(0,0,0,.25);
+}
+.back-btn{
+  background:none;
+  border:none;
+  color:#fff;
+  font-size:16px;
+  cursor:pointer;
+  padding:6px 8px;
+  border-radius:4px;
+}
+.back-btn:hover{background:rgba(255,255,255,.15)}
+.back-btn svg{vertical-align:-3px;margin-right:4px}
+.header-title{font-size:18px;font-weight:bold;flex:1}
+.header-note{font-size:12px;opacity:.85}
+.container{max-width:760px;margin:0 auto;padding:16px}
+
+/* ---------- Карточка телеграммы ---------- */
+.card{
+  background:#fff;
+  border-radius:6px;
+  padding:18px;
+  margin-bottom:16px;
+  border:1px solid var(--line);
+}
+.tg-topline{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  margin-bottom:6px;
+}
+.badge{
+  display:inline-block;
+  padding:4px 10px;
+  border-radius:3px;
+  font-size:12px;
+  font-weight:bold;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+}
+.badge.ot{background:#fff3e0;color:#c65100}
+.badge.bdm{background:#e1f5fe;color:#0277bd}
+.tg-number{font-size:20px;font-weight:bold;color:var(--rzd-dark)}
+.tg-date{color:var(--muted);font-size:14px}
+.tg-roads{color:var(--muted);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tag{
+  background:#f1f3f5;
+  border:1px solid #dde1e6;
+  color:#333;
+  border-radius:14px;
+  padding:3px 12px;
+  font-size:13px;
+}
+.section-label{
+  font-size:13px;
+  font-weight:bold;
+  text-transform:uppercase;
+  letter-spacing:.8px;
+  color:var(--muted);
+  margin:18px 0 6px;
+  border-bottom:2px solid var(--rzd-red);
+  display:inline-block;
+  padding-bottom:3px;
+}
+.summary{font-size:16px}
+.summary b{color:var(--rzd-red)}
+
+/* ---------- Разбор случаев ---------- */
+.case{
+  border-left:4px solid var(--rzd-red);
+  background:#fafafa;
+  padding:12px 14px;
+  margin:10px 0;
+  border-radius:0 4px 4px 0;
+}
+.case-title{font-weight:bold;margin-bottom:4px}
+.case-meta{font-size:13px;color:var(--muted);margin-bottom:6px}
+.case p{margin:4px 0}
+.case .cause{color:#8a1f1f}
+
+/* ---------- Закрытая часть ---------- */
+.locked{
+  position:relative;
+  border:2px dashed #d0a0a0;
+  border-radius:6px;
+  padding:18px;
+  margin-top:8px;
+  background:#fff9f9;
+}
+.locked-head{font-weight:bold;font-size:16px;margin-bottom:6px}
+.locked-text{color:var(--muted);font-size:14px;margin-bottom:12px}
+.full-text{
+  white-space:pre-wrap;
+  font-size:15px;
+  border-top:1px solid var(--line);
+  padding-top:12px;
+  margin-top:12px;
+}
+.btn-red{
+  background:var(--rzd-red);
+  color:#fff;
+  border:none;
+  padding:10px 20px;
+  border-radius:4px;
+  font-size:15px;
+  font-weight:bold;
+  cursor:pointer;
+}
+.btn-red:hover{background:#b31414}
+.btn-ghost{
+  background:none;
+  border:1px solid #c9c9c9;
+  color:#555;
+  border-radius:4px;
+  padding:8px 14px;
+  font-size:13px;
+  cursor:pointer;
+  margin-left:10px;
+}
+.btn-ghost:hover{border-color:var(--rzd-red);color:var(--rzd-red)}
+.demo-note{
+  margin-top:10px;
+  font-size:13px;
+  color:#a06a00;
+  background:#fff8e6;
+  border:1px solid #f0dfa8;
+  border-radius:4px;
+  padding:8px 12px;
+  display:none;
+}
+.scan-placeholder{
+  margin-top:12px;
+  background:#efefef;
+  border:1px solid var(--line);
+  border-radius:4px;
+  min-height:120px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#999;
+  font-size:14px;
+  aspect-ratio:4/3;
+}
+.footer{
+  text-align:center;
+  color:#999;
+  font-size:12px;
+  padding:20px 0 30px;
+}
+@media (max-width:480px){
+  .container{padding:10px}
+  .card{padding:14px}
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <button class="back-btn" onclick="history.length&gt;1?history.back():location.href='index.html'">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Назад
+  </button>
+  <div class="header-title">Телеграмма</div>
+  <div class="header-note">Путеец · демо</div>
+</header>
+
+<div class="container" id="app"></div>
+
+<footer class="footer">Для работников пути · прототип · данные заполняются в блоке DATA в начале файла</footer>
+
+<script>
+/* ============================================================
+   DATA — сюда добавляются телеграммы.
+   Чтобы добавить новую, скопируй блок { ... } целиком и заполни поля.
+   ============================================================ */
+const TELEGRAMS = [
+  {
+    id: 'ot-2026-001',
+    number: '№ ___/ОТ',
+    date: '2026-11-24',
+    category: 'ot',
+    categoryLabel: 'Охрана труда',
+    roads: 'КРАС, ЗАБ',
+    tags: ['Гибель работника', 'Ограждение места работ', 'Сигналист',
+           'Пропуск подвижного состава', 'Переезд', 'Мотовоз'],
+    summary: 'За несколько дней на сети два несчастных случая: монтер пути погиб при ограждении бригады на перегоне, ещё двое травмированы при столкновении мотовоза с автомобилем на переезде. Суть требований: при пропуске поездов работники обязаны уходить за пределы габарита с соблюдением мер по Правилам 1357/р, а сигналист — заблаговременно и достоверно передавать информацию о приближении подвижного состава.',
+    cases: [
+      {
+        title: 'Смертельное травмирование монтера пути',
+        meta: '20.11.2026, 13:16 · перегон И*** — И***, 4368 км, ПЧ-5',
+        what: 'При выполнении работ по выправке пути и смене прокладок бригадой из 5 монтеров под руководством ПДБ погиб монтер пути, назначенный сигналистом. После обеденного перерыва бригада сошла на обочину для пропуска поезда № 2997, о втором поезде (№ 975) информация от пострадавшего не поступила. От крайнего рельса пострадавший находился на расстоянии 1,6 м.',
+        cause: 'Нарушение п. 1.17 ИОТ РЖД-4100612-ЦДИ-242-2022 (утв. распоряжением № 167/р от 28.01.2022) и п. 2.8.4, 2.8.5 Правил 1357/р (утв. распоряжением № 1357/р от 26.06.2025) — несоблюдение мер безопасности при пропуске подвижного состава.'
+      },
+      {
+        title: 'Столкновение мотовоза с автомобилем',
+        meta: '23.11.2026, 15:14 · переезд ст. М***, ЗАБ',
+        what: 'После окончания «окна» на перегоне Я*** — Я*** мотовоз следовал к месту дислокации. На регулируемом переезде произошло столкновение с выехавшим на запрещающий сигнал светофора грузовым автомобилем. Травмированы машинист автомотрисы и помощник машиниста.',
+        cause: 'Выезд автомобиля на переезд при запрещающем сигнале (вина водителя ТС).'
+      }
+    ],
+    full: `ОАО «РЖД»
+ТЕЛЕГРАММА
+ОХРАНА ТРУДА
+
+ЦДИГ, ЦДМ, ЦП
+Всем ДИ, ДИГ, ДИБТ
+Копия всем НГ, ЦБТ, ЦЭК-ТЭ, ЦДРП, ЦД, ЦТ, ЦТР, ЦДМВ, ЦДПО, ЦМ, ЦСС, ДЖВ, ДКРЭ, ЦВ, ЦШ, ЦДИМ, ПКТБ, ЦДИБТ
+(всем адресатам передано в ЕАСД)
+
+Несмотря на проводимую работу по профилактике производственного травматизма, положение дел с обеспечением безопасности труда работающих на объектах инфраструктуры ОАО «РЖД» в 2026 году остается крайне неудовлетворительным.
+20.11.2026 в 13 час. 16 мин. (здесь и далее время местное) при выполнении работ по ограждению бригады на 4368 км ПК 4 перегона смертельно травмирован монтер пути, 1997 года рождения, стаж работы на железнодорожном транспорте — 11 лет 4 месяца, в том числе по профессии — 10 лет 4 месяца. В этот день была запланирована работа по выправке железнодорожного пути, смене резиновых (изолирующих) прокладок под подкладками (одиночная) с 4367 по 4371 км по I, II пути бригадой в составе 5 монтеров пути под руководством бригадира пути. На данную работу было выдано предупреждение по форме № 7 с 8 час. 00 мин. до 17 час. 00 мин.
+В ходе оперативного расследования установлено, что после прибытия на место производства работ и проведения целевого инструктажа ПДБ назначил на ограждение бригады 3 монтеров пути, включая пострадавшего, и бригада приступила к выполнению работ. После обеденного перерыва ориентировочно в 13 час. 15 мин. ПДБ по радиосвязи получил информацию от монтера пути-сигналиста (впоследствии пострадавшего) о приближающемся с восточной стороны по I пути поезде № 2997, и бригада сошла на обочину II пути для пропуска поезда. Около 13 час. 23 мин. члены бригады услышали приближение со стороны станции нечетного поезда по I пути (почтово-багажный поезд № 975), о котором информация от пострадавшего не поступала. Сойдя на обочину II пути, ПДБ стал вызывать пострадавшего по радиостанции, но ответа не последовало. В 13 час. 27 мин. машинист грузового поезда № 2869 при проследовании по I пути передал дежурной по станции информацию о нахождении в полосе отвода железной дороги со стороны I пути человека в сигнальном жилете без признаков жизни.
+Предварительными причинами несчастного случая явились нарушения пострадавшим пункта 1.17 Инструкции по охране труда для сигналиста подразделений инфраструктуры ИОТ РЖД-4100612-ЦДИ-242-2022, утвержденной распоряжением ОАО «РЖД» от 28.01.2022 № 167/р, пунктов 2.8.4, 2.8.5 Правил безопасного нахождения работников ОАО «РЖД» на железнодорожных путях, утвержденных распоряжением ОАО «РЖД» от 26.06.2025 № 1357/р, в части несоблюдения мер безопасности при пропуске подвижного состава. Фактически пострадавший находился от крайнего рельса на расстоянии 1,6 м. Расследование несчастного случая проводится в установленном порядке.
+23.11.2026 в результате столкновения мотовоза с грузовым автомобилем травмированы 2 работника ПЧМ: машинист автомотрисы, 1980 года рождения, стаж работы на железнодорожном транспорте — 25 лет, в том числе по профессии — 14 лет 2 месяца; помощник машиниста мотовоза, 1989 года рождения, стаж работы на железнодорожном транспорте — 6 лет, в том числе по профессии — 2 года 9 месяцев. В 15 час. 14 мин. после окончания технологического «окна» при следовании к месту дислокации на железнодорожную станцию на регулируемом железнодорожном переезде произошло столкновение мотовоза с выехавшим на железнодорожный переезд при запрещающем сигнале светофора грузовым автомобилем. В результате столкновения машинист автомотрисы и помощник машиниста мотовоза получили легкие травмы. Расследование несчастного случая проводится в установленном порядке.`,
+    scanNote: 'Здесь будет скан оригинала телеграммы (PDF/JPG)'
+  }
+  /* --- шаблон для новой телеграммы: скопируй блок ниже, убери слэши-звёздочки и заполни ---
+  ,
+  {
+    id: 'ot-2026-002',
+    number: '№ 000/ОТ',
+    date: '2026-00-00',
+    category: 'ot',            // 'ot' — охрана труда, 'bdm' — безопасность движения
+    categoryLabel: 'Охрана труда',
+    roads: '',
+    tags: [],
+    summary: 'Краткий пересказ: что случилось, почему и что требуют.',
+    cases: [
+      { title: '', meta: '', what: '', cause: '' }
+    ],
+    full: `Полный текст телеграммы`,
+    scanNote: 'Здесь будет скан оригинала телеграммы'
+  }
+  */
+];
+
+/* ============================================================
+   РЕНДЕР И ПЕЙВОЛЛ
+   ============================================================ */
+const SUBS_KEY = 'puteec_demo_subscribed';
+
+function isSubscribed(){
+  return localStorage.getItem(SUBS_KEY) === '1';
+}
+function setSubscribed(v){
+  if(v) localStorage.setItem(SUBS_KEY,'1');
+  else localStorage.removeItem(SUBS_KEY);
+}
+
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function fmtDate(iso){
+  const p = iso.split('-');
+  return p.length === 3 ? p[2] + '.' + p[1] + '.' + p[0] : iso;
+}
+
+function render(){
+  const params = new URLSearchParams(location.search);
+  const id = params.get('id');
+  const tg = TELEGRAMS.find(t => t.id === id) || TELEGRAMS[0];
+  if(!tg){
+    document.getElementById('app').innerHTML =
+      '<div class="card"><div class="section-label">Телеграммы</div><p>Список пуст. Добавьте телеграмму в блок DATA.</p></div>';
+    return;
+  }
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+
+  /* --- Шапка карточки --- */
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML =
+    '<div class="tg-topline">' +
+      '<span class="badge ' + esc(tg.category) + '">' + esc(tg.categoryLabel) + '</span>' +
+      '<span class="tg-number">' + esc(tg.number) + '</span>' +
+      '<span class="tg-date">от ' + esc(fmtDate(tg.date)) + '</span>' +
+    '</div>' +
+    '<div class="tg-roads">Дороги: ' + esc(tg.roads || 'не указаны') + '</div>' +
+    '<div class="tags">' + tg.tags.map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div>' +
+    '<div class="section-label">Пересказ</div>' +
+    '<p class="summary">' + esc(tg.summary) + '</p>';
+  app.appendChild(card);
+
+  /* --- Разбор случаев --- */
+  if(Array.isArray(tg.cases) && tg.cases.length){
+    const cc = document.createElement('div');
+    cc.className = 'card';
+    cc.innerHTML = '<div class="section-label">Что произошло</div>';
+    tg.cases.forEach(c => {
+      const d = document.createElement('div');
+      d.className = 'case';
+      d.innerHTML =
+        '<div class="case-title">' + esc(c.title) + '</div>' +
+        '<div class="case-meta">' + esc(c.meta) + '</div>' +
+        '<p>' + esc(c.what) + '</p>' +
+        '<p class="cause"><b>Причины:</b> ' + esc(c.cause) + '</p>';
+      cc.appendChild(d);
+    });
+    app.appendChild(cc);
+  }
+
+  /* --- Закрытая часть: полный текст + скан --- */
+  const locked = document.createElement('div');
+  locked.className = 'card';
+  locked.innerHTML = '<div class="section-label">Полный текст и скан</div>';
+  const box = document.createElement('div');
+  box.className = 'locked';
+
+  if(isSubscribed()){
+    box.innerHTML =
+      '<div class="full-text">' + esc(tg.full) + '</div>' +
+      '<div class="scan-placeholder">' + esc(tg.scanNote) + '</div>' +
+      '<div style="margin-top:12px">' +
+        '<button class="btn-ghost" id="lockoff">Вернуться в режим гостя (тест)</button>' +
+      '</div>';
+  } else {
+    box.innerHTML =
+      '<div class="locked-head">Доступно по подписке</div>' +
+      '<div class="locked-text">Полный текст телеграммы и скан оригинала доступны подписчикам. Подписка — 100 ₽ в месяц, оплата через ЮKassa или RuStore Payments.</div>' +
+      '<button class="btn-red" id="subscribe">Оформить подписку — 100 ₽/мес</button>' +
+      '<div class="demo-note" id="demo-note">Это демо-версия прототипа: здесь будет подключение платёжного виджета (ЮKassa / RuStore Payments). Для теста нажмите «Разблокировать для теста».</div>' +
+      '<div style="margin-top:12px">' +
+        '<button class="btn-ghost" id="unlock-demo">Разблокировать для теста</button>' +
+      '</div>';
+  }
+  locked.appendChild(box);
+  app.appendChild(locked);
+  bindActions();
+}
+
+function bindActions(){
+  const sub = document.getElementById('subscribe');
+  if(sub){
+    sub.addEventListener('click', () => {
+      const n = document.getElementById('demo-note');
+      if(n) n.style.display = 'block';
+    });
+  }
+  const u = document.getElementById('unlock-demo');
+  if(u){
+    u.addEventListener('click', () => { setSubscribed(true); render(); });
+  }
+  const l = document.getElementById('lockoff');
+  if(l){
+    l.addEventListener('click', () => { setSubscribed(false); render(); });
+  }
+}
+
+render();
+</script>
+</body>
+</html>
