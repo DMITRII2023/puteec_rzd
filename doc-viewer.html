@@ -8,6 +8,53 @@
 <meta name="theme-color" content="#E21A1A">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* Локальные стили просмотрщика PDF */
+.pdf-viewer {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 180px);
+  min-height: 360px;
+  max-height: 900px;
+}
+.pdf-toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 0;
+  flex-shrink: 0;
+}
+.pdf-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #f7f7f8;
+  padding: 8px;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+.pdf-scroll::-webkit-scrollbar { width: 10px; }
+.pdf-scroll::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 5px; }
+.pdf-scroll::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 5px; }
+.pdf-scroll::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+.pdf-page {
+  margin: 0 auto 12px;
+  text-align: center;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  min-height: 120px;
+}
+.pdf-page canvas { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+.pdf-page-num {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 2px 0 6px;
+}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -104,7 +151,7 @@
         html += '</div>';
       }
 
-      html += '<div class="doc-meta" style="margin:8px 0 16px;">' +
+      html += '<div class="doc-meta" style="margin:8px 0 12px;">' +
         (v.dateLabel ? 'В силе с ' + esc(v.dateLabel) + ' · ' : '') +
         esc(format.toUpperCase()) + '</div>';
 
@@ -159,26 +206,31 @@
   function buildPdfViewer(pdf, area) {
     const total = pdf.numPages;
     area.innerHTML =
-      '<div class="toolbar" style="margin-bottom:8px;">' +
-        '<div style="display:flex;gap:8px;align-items:center;justify-content:center;">' +
+      '<div class="pdf-viewer">' +
+        '<div class="pdf-toolbar">' +
           '<button class="btn ghost" id="prev-page" type="button">‹ Назад</button>' +
           '<span id="page-info" class="count">Страница 1 из ' + total + '</span>' +
           '<button class="btn ghost" id="next-page" type="button">Дальше ›</button>' +
         '</div>' +
-      '</div>' +
-      '<div id="pdf-pages" class="pdf-pages"></div>';
+        '<div id="pdf-scroll" class="pdf-scroll"></div>' +
+      '</div>';
 
-    const pagesBox = document.getElementById('pdf-pages');
+    const scrollBox = document.getElementById('pdf-scroll');
     const pageInfo = document.getElementById('page-info');
     const rendered = new Set();
     let currentPage = 1;
 
+    // Создаём контейнеры страниц
     for (let i = 1; i <= total; i++) {
       const div = document.createElement('div');
       div.className = 'pdf-page';
       div.id = 'pdf-page-' + i;
-      div.style.cssText = 'margin:0 auto 12px;text-align:center;min-height:200px;border:1px solid var(--line);border-radius:4px;background:#fff;';
-      pagesBox.appendChild(div);
+      div.dataset.page = i;
+      const num = document.createElement('div');
+      num.className = 'pdf-page-num';
+      num.textContent = 'Страница ' + i;
+      div.appendChild(num);
+      scrollBox.appendChild(div);
     }
 
     function renderPage(num) {
@@ -186,59 +238,92 @@
       rendered.add(num);
       pdf.getPage(num).then(page => {
         const container = document.getElementById('pdf-page-' + num);
-        const containerWidth = Math.min(container.clientWidth || 700, 700);
+        const containerWidth = Math.min(scrollBox.clientWidth - 24, 760);
         const viewport = page.getViewport({ scale: 1 });
         const scale = containerWidth / viewport.width;
         const scaledViewport = page.getViewport({ scale: scale });
         const canvas = document.createElement('canvas');
         canvas.width = scaledViewport.width;
         canvas.height = scaledViewport.height;
-        canvas.style.maxWidth = '100%';
         container.innerHTML = '';
         container.appendChild(canvas);
+        const numDiv = document.createElement('div');
+        numDiv.className = 'pdf-page-num';
+        numDiv.textContent = 'Страница ' + num;
+        container.appendChild(numDiv);
         page.render({ canvasContext: canvas.getContext('2d'), viewport: scaledViewport });
       }).catch(() => {});
     }
 
+    // Ленивая загрузка
     const io = new IntersectionObserver(entries => {
       entries.forEach(e => {
         if (e.isIntersecting) {
-          const num = +e.target.id.replace('pdf-page-', '');
+          const num = +e.target.dataset.page;
           renderPage(num);
         }
       });
-    }, { rootMargin: '200px' });
+    }, { root: scrollBox, rootMargin: '200px' });
 
     for (let i = 1; i <= total; i++) {
       io.observe(document.getElementById('pdf-page-' + i));
     }
 
-    function goTo(num) {
-      currentPage = Math.max(1, Math.min(total, num));
-      pageInfo.textContent = 'Страница ' + currentPage + ' из ' + total;
-      const el = document.getElementById('pdf-page-' + currentPage);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Обновление индикатора страницы по прокрутке
+    function updatePageInfo() {
+      const boxRect = scrollBox.getBoundingClientRect();
+      const midY = boxRect.top + boxRect.height / 2;
+      let bestPage = 1;
+      let bestDist = Infinity;
+      for (let i = 1; i <= total; i++) {
+        const el = document.getElementById('pdf-page-' + i);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        const center = r.top + r.height / 2;
+        const d = Math.abs(center - midY);
+        if (d < bestDist) { bestDist = d; bestPage = i; }
+      }
+      if (bestPage !== currentPage) {
+        currentPage = bestPage;
+        pageInfo.textContent = 'Страница ' + currentPage + ' из ' + total;
+      }
+    }
+    scrollBox.addEventListener('scroll', updatePageInfo, { passive: true });
+
+    // Прокрутка на один экран
+    function scrollByScreen(dir) {
+      const step = scrollBox.clientHeight * 0.9;
+      scrollBox.scrollBy({ top: dir * step, behavior: 'smooth' });
     }
 
-    document.getElementById('prev-page').addEventListener('click', () => goTo(currentPage - 1));
-    document.getElementById('next-page').addEventListener('click', () => goTo(currentPage + 1));
+    document.getElementById('prev-page').addEventListener('click', () => scrollByScreen(-1));
+    document.getElementById('next-page').addEventListener('click', () => scrollByScreen(1));
 
+    // Клавиатура
     document.addEventListener('keydown', e => {
-      if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); goTo(currentPage + 1); }
-      if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goTo(currentPage - 1); }
+      if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); scrollByScreen(1); }
+      if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); scrollByScreen(-1); }
+      if (e.key === 'Home') { e.preventDefault(); scrollBox.scrollTo({ top: 0, behavior: 'smooth' }); }
+      if (e.key === 'End') { e.preventDefault(); scrollBox.scrollTo({ top: scrollBox.scrollHeight, behavior: 'smooth' }); }
     });
 
+    // Свайп
     let touchStartY = 0;
-    pagesBox.addEventListener('touchstart', e => {
+    let touchStartTime = 0;
+    scrollBox.addEventListener('touchstart', e => {
       touchStartY = e.touches[0].clientY;
+      touchStartTime = Date.now();
     }, { passive: true });
-    pagesBox.addEventListener('touchend', e => {
+    scrollBox.addEventListener('touchend', e => {
       const dy = e.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dy) > 60) {
-        if (dy < 0) goTo(currentPage + 1);
-        else goTo(currentPage - 1);
+      const dt = Date.now() - touchStartTime;
+      if (Math.abs(dy) > 50 && dt < 600) {
+        if (dy < 0) scrollByScreen(1);
+        else scrollByScreen(-1);
       }
     }, { passive: true });
+
+    updatePageInfo();
   }
 
   function renderDocDownload(fileUrl, format, label) {
