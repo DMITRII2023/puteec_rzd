@@ -36,7 +36,7 @@ button:disabled{opacity:.45;cursor:default}
 .field{margin-bottom:12px}
 .field label{display:block;font-weight:600;font-size:13px;margin-bottom:4px}
 .field input[type=text],.field input[type=date],.field textarea,.field select{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
-.field textarea{min-height:72px;resize:vertical}
+.field textarea{min-height:72px;resize:vertical;max-height:600px;overflow:auto;line-height:1.5}
 .field input:focus,.field textarea:focus{outline:2px solid #f3b6bf;border-color:var(--red)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:640px){.grid2{grid-template-columns:1fr}}
@@ -211,9 +211,9 @@ function renderForm(){
     field('date','date','Дата (ГГГГ-ММ-ДД)', d.date) +
     field('text','dateLabel','Дата как показываем', d.dateLabel) +
     '</div>';
-  f += field('text','title','Заголовок', d.title);
-  if(d.type==='telegram') f += field('text','address','Кому (адресат)', d.address);
-  if(d.type==='spravka')  f += field('text','place','Место события', d.place);
+  f += field('textarea','title','Заголовок', d.title);
+  if(d.type==='telegram') f += field('textarea','address','Кому (адресат)', d.address);
+  if(d.type==='spravka')  f += field('textarea','place','Место события', d.place);
   f += '<div class="field"><label>Краткое описание (видно в списке)</label>' +
        '<textarea data-f="summary">'+esc(d.summary)+'</textarea></div>';
   f += '<div class="field"><label>Теги</label><div class="chips" id="tagchips">';
@@ -234,9 +234,9 @@ function renderForm(){
     });
     f += '<button class="small" onclick="ui.addCase()">+ Добавить случай</button>';
   } else {
-    f += field('text','event','Что произошло (событие)', d.event);
-    f += field('text','window','Окно и предупреждение', d.window);
-    f += field('text','cause','Предварительная причина', d.cause);
+    f += field('textarea','event','Что произошло (событие)', d.event);
+    f += field('textarea','window','Окно и предупреждение', d.window);
+    f += field('textarea','cause','Предварительная причина', d.cause);
     f += '<div class="field"><label>Последствия</label><textarea data-f="consequences">'+esc(d.consequences)+'</textarea></div>';
     f += '<h3>Характеристика участка</h3>';
     (d.track||[]).forEach(function(r,i){
@@ -253,6 +253,12 @@ function renderForm(){
     node.addEventListener('input', onField);
     node.addEventListener('change', onField);
   });
+  el.querySelectorAll('textarea').forEach(grow);
+}
+
+function grow(t){
+  t.style.height='auto';
+  t.style.height=Math.min(t.scrollHeight,600)+'px';
 }
 
 function field(kind, name, label, val, i){
@@ -264,6 +270,7 @@ function field(kind, name, label, val, i){
 
 function onField(e){
   var n = e.target, f = n.getAttribute('data-f'), i = n.getAttribute('data-i');
+  if(n.tagName==='TEXTAREA') grow(n);
   if(!editing || !f) return;
   if(f==='case-time') editing.cases[i].time = n.value;
   else if(f==='case-place') editing.cases[i].place = n.value;
@@ -378,7 +385,7 @@ function renderFree(){
     h += '<div class="docrow"><div class="info" style="flex:3">' +
       '<input data-f="free-title" data-i="'+i+'" value="'+attr(d.title)+'" placeholder="Название" style="width:100%;font:inherit;font-weight:600;padding:6px 8px;border:1px solid var(--line);border-radius:8px">' +
       '<input data-f="free-meta" data-i="'+i+'" value="'+attr(d.meta)+'" placeholder="Реквизиты (редакция, № приказа)" style="width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:4px">' +
-      '<textarea data-f="free-summary" data-i="'+i+'" placeholder="Краткое описание" style="width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:4px;min-height:48px">'+esc(d.summary)+'</textarea>' +
+      '<textarea data-f="free-summary" data-i="'+i+'" placeholder="Краткое описание" style="width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:4px;min-height:48px;resize:vertical">'+esc(d.summary)+'</textarea>' +
       '</div><div class="ops"><button class="small" onclick="ui.delFree('+i+')">✕</button></div></div>';
   });
   document.getElementById('free-list').innerHTML = h;
