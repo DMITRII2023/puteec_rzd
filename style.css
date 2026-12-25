@@ -17,7 +17,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:"PT Sans",Arial
 }
 
 /* Шапка */
-.topbar{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:10px 16px;}
+.topbar{position:sticky;top:0;z-index:10;background:#fff;border-top:4px solid var(--rzd-red);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:10px 16px;}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
 .logo-text{font-size:22px;font-weight:700;font-style:italic;color:var(--rzd-red);letter-spacing:1px;}
 .user-status{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);}
