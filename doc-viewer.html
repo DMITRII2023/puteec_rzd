@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Просмотр документа — Путеец</title>
+<link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#E21A1A">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="index.html"><span class="logo-text">ПУТЕЕЦ</span></a>
+  <div class="user-status"><span id="user-role">Гость</span></div>
+</header>
+
+<main class="container" id="viewer-root">
+  <a class="back-link" href="index.html">← Назад к документам</a>
+  <div id="viewer-content"><p class="hint">Загрузка…</p></div>
+</main>
+
+<footer class="app-footer">Путеец — для работников пути · Версия 0.4</footer>
+
+<script src="data.js"></script>
+<script src="pwa.js" defer></script>
+<script>
+'use strict';
+
+(function () {
+  const params = new URLSearchParams(location.search);
+  const id = params.get('id');
+  const root = document.getElementById('viewer-content');
+
+  function findDoc(docId) {
+    for (const d of (typeof INSTRUCTIONS !== 'undefined' ? INSTRUCTIONS : [])) {
+      if (d.id === docId) return { doc: d, kind: 'instruction' };
+    }
+    for (const d of (typeof FREQUENT_DOCS !== 'undefined' ? FREQUENT_DOCS : [])) {
+      if (d.id === docId) return { doc: d, kind: 'frequent' };
+    }
+    return null;
+  }
+
+  function guessFormat(file) {
+    const ext = (file || '').split('.').pop().toLowerCase();
+    return ['pdf', 'doc', 'docx'].includes(ext) ? ext : 'pdf';
+  }
+
+  function buildVersions(doc) {
+    const versions = [];
+    versions.push({
+      id: doc.id,
+      label: 'Основная редакция',
+      date: doc.date || '',
+      dateLabel: doc.dateLabel || doc.date || '',
+      file: doc.file,
+      format: doc.format || guessFormat(doc.file),
+      isMain: true
+    });
+    const changes = (doc.changes || []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    changes.forEach((c, idx) => {
+      versions.push({
+        id: c.id || (doc.id + '-ch' + (idx + 1)),
+        label: c.title || ('Изменение №' + (idx + 1)),
+        date: c.date || '',
+        dateLabel: c.dateLabel || c.date || '',
+        file: c.file,
+        format: c.format || guessFormat(c.file),
+        isMain: false
+      });
+    });
+    versions.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    return versions;
+  }
+
+  function render() {
+    if (!id) {
+      root.innerHTML = '<p class="hint">Не указан документ. <a href="index.html">Вернуться на главную</a>.</p>';
+      return;
+    }
+    const found = findDoc(id);
+    if (!found) {
+      root.innerHTML = '<p class="hint">Документ не найден. <a href="index.html">Вернуться на главную</a>.</p>';
+      return;
+    }
+    const doc = found.doc;
+    const versions = buildVersions(doc);
+    let currentIdx = versions.length - 1;
+
+    function renderAll() {
+      const v = versions[currentIdx];
+      const format = v.format;
+      let html = '';
+      html += '<h1 class="page-title">' + esc(doc.title || '') + '</h1>';
+      if (doc.summary) html += '<p class="hint">' + esc(doc.summary) + '</p>';
+
+      if (versions.length > 1) {
+        html += '<div class="chips" id="version-chips" style="margin:12px 0;">';
+        versions.forEach((ver, i) => {
+          html += '<button class="chip' + (i === currentIdx ? ' active' : '') + '" data-v="' + i + '" type="button">' +
+            esc(ver.label) + (ver.dateLabel ? ' · ' + esc(ver.dateLabel) : '') + '</button>';
+        });
+        html += '</div>';
+      }
+
+      html += '<div class="doc-meta" style="margin:8px 0 16px;">' +
+        (v.dateLabel ? 'В силе с ' + esc(v.dateLabel) + ' · ' : '') +
+        esc(format.toUpperCase()) + '</div>';
+
+      html += '<div id="pdf-area"></div>';
+      root.innerHTML = html;
+
+      const chips = document.getElementById('version-chips');
+      if (chips) {
+        chips.addEventListener('click', e => {
+          const b = e.target.closest('.chip');
+          if (!b) return;
+          currentIdx = +b.dataset.v;
+          renderAll();
+        });
+      }
+
+      if (format === 'pdf') {
+        renderPdf(v.file);
+      } else {
+        renderDocDownload(v.file, format, v.label);
+      }
+    }
+
+    renderAll();
+  }
+
+  function renderPdf(fileUrl) {
+    const area = document.getElementById('pdf-area');
+    area.innerHTML = '<p class="hint">Загрузка PDF…</p>';
+
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    script.onload = () => {
+      if (!window.pdfjsLib) return fallbackIframe(fileUrl);
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      window.pdfjsLib.getDocument(fileUrl).promise.then(pdf => {
+        buildPdfViewer(pdf, area);
+      }).catch(() => fallbackIframe(fileUrl));
+    };
+    script.onerror = () => fallbackIframe(fileUrl);
+    document.head.appendChild(script);
+  }
+
+  function fallbackIframe(fileUrl) {
+    const area = document.getElementById('pdf-area');
+    area.innerHTML =
+      '<div class="block"><p>Не удалось загрузить PDF-просмотрщик (нет сети). Открываю встроенный просмотр браузера.</p>' +
+      '<p><a class="btn" href="' + esc(fileUrl) + '" target="_blank" rel="noopener">Открыть PDF</a></p></div>' +
+      '<iframe src="' + esc(fileUrl) + '" style="width:100%;height:80vh;border:1px solid var(--line);border-radius:6px;" title="PDF"></iframe>';
+  }
+
+  function buildPdfViewer(pdf, area) {
+    const total = pdf.numPages;
+    area.innerHTML =
+      '<div class="toolbar" style="margin-bottom:8px;">' +
+        '<div style="display:flex;gap:8px;align-items:center;justify-content:center;">' +
+          '<button class="btn ghost" id="prev-page" type="button">‹ Назад</button>' +
+          '<span id="page-info" class="count">Страница 1 из ' + total + '</span>' +
+          '<button class="btn ghost" id="next-page" type="button">Дальше ›</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="pdf-pages" class="pdf-pages"></div>';
+
+    const pagesBox = document.getElementById('pdf-pages');
+    const pageInfo = document.getElementById('page-info');
+    const rendered = new Set();
+    let currentPage = 1;
+
+    for (let i = 1; i <= total; i++) {
+      const div = document.createElement('div');
+      div.className = 'pdf-page';
+      div.id = 'pdf-page-' + i;
+      div.style.cssText = 'margin:0 auto 12px;text-align:center;min-height:200px;border:1px solid var(--line);border-radius:4px;background:#fff;';
+      pagesBox.appendChild(div);
+    }
+
+    function renderPage(num) {
+      if (rendered.has(num)) return;
+      rendered.add(num);
+      pdf.getPage(num).then(page => {
+        const container = document.getElementById('pdf-page-' + num);
+        const containerWidth = Math.min(container.clientWidth || 700, 700);
+        const viewport = page.getViewport({ scale: 1 });
+        const scale = containerWidth / viewport.width;
+        const scaledViewport = page.getViewport({ scale: scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = scaledViewport.width;
+        canvas.height = scaledViewport.height;
+        canvas.style.maxWidth = '100%';
+        container.innerHTML = '';
+        container.appendChild(canvas);
+        page.render({ canvasContext: canvas.getContext('2d'), viewport: scaledViewport });
+      }).catch(() => {});
+    }
+
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          const num = +e.target.id.replace('pdf-page-', '');
+          renderPage(num);
+        }
+      });
+    }, { rootMargin: '200px' });
+
+    for (let i = 1; i <= total; i++) {
+      io.observe(document.getElementById('pdf-page-' + i));
+    }
+
+    function goTo(num) {
+      currentPage = Math.max(1, Math.min(total, num));
+      pageInfo.textContent = 'Страница ' + currentPage + ' из ' + total;
+      const el = document.getElementById('pdf-page-' + currentPage);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    document.getElementById('prev-page').addEventListener('click', () => goTo(currentPage - 1));
+    document.getElementById('next-page').addEventListener('click', () => goTo(currentPage + 1));
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); goTo(currentPage + 1); }
+      if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goTo(currentPage - 1); }
+    });
+
+    let touchStartY = 0;
+    pagesBox.addEventListener('touchstart', e => {
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    pagesBox.addEventListener('touchend', e => {
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dy) > 60) {
+        if (dy < 0) goTo(currentPage + 1);
+        else goTo(currentPage - 1);
+      }
+    }, { passive: true });
+  }
+
+  function renderDocDownload(fileUrl, format, label) {
+    const area = document.getElementById('pdf-area');
+    area.innerHTML =
+      '<div class="paywall" style="border-style:solid;border-color:var(--line);background:#fafafa;text-align:left;">' +
+        '<p><strong>Формат ' + esc(format.toUpperCase()) + '</strong> не открывается в окне браузера.</p>' +
+        '<p>Скачайте файл и откройте его в Word / LibreOffice / мобильном приложении.</p>' +
+        '<div class="row" style="justify-content:flex-start;">' +
+          '<a class="btn" href="' + esc(fileUrl) + '" download>⬇ Скачать файл</a>' +
+        '</div>' +
+        '<p class="hint" style="margin-top:12px;">Совет: если у документа есть PDF-версия, загрузите её — она откроется прямо в приложении.</p>' +
+      '</div>';
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -2,14 +2,12 @@
 // Путеец — подключение PWA: service worker, установка, офлайн
 // ============================================================
 (function () {
-  // 1. Регистрация service worker — работает только по HTTPS или на localhost
   const secure = location.protocol === 'https:' ||
                  location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   if (secure && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function () { /* нет сети — не критично */ });
   }
 
-  // 2. Полоска «Нет сети» внизу экрана
   let banner = null;
   function showBanner(on) {
     if (on && !banner) {
@@ -26,7 +24,6 @@
   window.addEventListener('offline', function () { showBanner(true); });
   showBanner(!navigator.onLine);
 
-  // 3. Кнопка «Установить» в шапке (браузер сам решает, когда её показать)
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     const header = document.querySelector('.user-status');

@@ -11,7 +11,7 @@ body{margin:0;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;backg
 header{background:var(--red);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 header .logo{font-weight:800;font-size:19px;letter-spacing:.5px}
 header .sub{opacity:.85;font-size:13px}
-main{max-width:860px;margin:0 auto;padding:16px}
+main{max-width:900px;margin:0 auto;padding:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
 h2{font-size:17px;margin:0 0 10px}
 h3{font-size:15px;margin:14px 0 6px}
@@ -32,6 +32,8 @@ button:disabled{opacity:.45;cursor:default}
 .badge.sv{background:#e6f6ec;color:#0a7d33}
 .badge.bd{background:#fdeaea;color:#b0232f}
 .badge.ot{background:#fff3e0;color:#a05a00}
+.badge.pdf{background:#fdeaea;color:#b0232f}
+.badge.doc{background:#e8f0fe;color:#1a4b9c}
 .muted{color:var(--muted);font-size:13px}
 .field{margin-bottom:12px}
 .field label{display:block;font-weight:600;font-size:13px;margin-bottom:4px}
@@ -51,7 +53,7 @@ button:disabled{opacity:.45;cursor:default}
 .tagrow .tname{font-weight:600;min-width:150px}
 .tagrow .cnt{font-size:12px;color:var(--muted);background:#f1f3f5;border-radius:999px;padding:2px 9px;white-space:nowrap}
 .tagrow .ops{margin-left:auto;display:flex;gap:6px}
-.tagadd{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}}
+.tagadd{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
 .taggroup{font-weight:700;font-size:14px;margin:12px 0 4px;padding:4px 8px;background:#f0f2f5;border-left:3px solid var(--red);border-radius:4px;display:flex;align-items:center;gap:8px}
 .tagcount{background:var(--red);color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:700}
 .tagadd input{flex:1;min-width:200px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
@@ -63,8 +65,15 @@ button:disabled{opacity:.45;cursor:default}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px}
 hr.sep{border:none;border-top:1px solid var(--line);margin:14px 0}
 .hidden{display:none}
-.freetitle{font-weight:600}
 .help{font-size:12.5px;color:var(--muted);margin-top:4px}
+.filebox{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.filebox .fname{font-size:13px;color:var(--muted);font-family:monospace}
+.instrrow{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fbfbfc}
+.instrrow .head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.instrrow .head b{font-size:15px}
+.instrrow .chg{border-left:3px solid var(--red);padding:6px 10px;margin:8px 0 0 4px;background:#fff;border-radius:0 6px 6px 0}
+.instrrow .chg .crow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.instrrow .chg input[type=text],.instrrow .chg input[type=date]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px}
 </style>
 </head>
 <body>
@@ -96,12 +105,25 @@ hr.sep{border:none;border-top:1px solid var(--line);margin:14px 0}
   </section>
 
   <section class="card">
-    <h2>Бесплатные документы (главная страница)</h2>
-    <div id="free-list"></div>
-    <div class="toolbar" style="margin-top:10px"><button class="small" onclick="ui.addFree()">+ Добавить документ</button></div>
-    <h3>Часто запрашиваемые документы</h3>
+    <h2>Инструкции и правила</h2>
+    <div class="muted" style="margin-bottom:8px">
+      Файловые документы. У каждого — основная редакция и, при необходимости, изменения к ней.
+      <b>Порядок версий на сайте строится по дате вступления в силу</b>, а не по дате загрузки в репозиторий.
+      Файлы кладите в папку <code>docs/</code> репозитория — путь подставляется автоматически по имени выбранного файла.
+    </div>
+    <div id="instr-list"></div>
+    <div class="toolbar" style="margin-top:10px">
+      <button class="primary" onclick="ui.addInstr()">+ Добавить инструкцию</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Часто запрашиваемые документы</h2>
+    <div class="muted" style="margin-bottom:8px">Файловые документы, открываются в просмотрщике. Файл — в папку <code>docs/</code>.</div>
     <div id="freq-list"></div>
-    <div class="toolbar" style="margin-top:10px"><button class="small" onclick="ui.addFreq()">+ Добавить документ</button></div>
+    <div class="toolbar" style="margin-top:10px">
+      <button class="primary" onclick="ui.addFreq()">+ Добавить документ</button>
+    </div>
   </section>
 
   <section class="card">
@@ -124,6 +146,7 @@ hr.sep{border:none;border-top:1px solid var(--line);margin:14px 0}
 <script src="data.js"></script>
 <script>
 'use strict';
+
 var DEFAULT_TAGS = ['сигналист','ограждение места работ','пропуск подвижного состава','работа в окне','соседний путь','ПРЛ','столкновение с техникой','несвоевременное оповещение','переезд','мотовоз','травмирование','сход подвижного состава','стрелочный перевод','утикание рельсов','габарит','контактная сеть','гидравлический инструмент'];
 function deriveSuggestions(docs){
   var set = DEFAULT_TAGS.slice();
@@ -136,12 +159,15 @@ function dedupe(arr){
   return out;
 }
 function jsq(s){ return esc(String(s)).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
-var LS_KEY = 'putees-editor-v1';
+var LS_KEY = 'putees-editor-v2';
+var OLD_LS_KEY = 'putees-editor-v1';
 var state = null;
-var editing = null;   // ссылка на редактируемый объект или null
-var pristine = null;  // снимок на момент открытия формы
+var editing = null;
+var pristine = null;
 
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function attr(s){ return esc(s); }
 
 function blank(type, cat){
   var d = { id:'', category:cat, type:type, number:'', date:'', dateLabel:'',
@@ -155,50 +181,70 @@ function grabConst(name){
   try { if (typeof eval(name) !== 'undefined') return clone(eval(name)); } catch(e){}
   return [];
 }
+
+function guessFormat(file){
+  var ext = String(file||'').split('.').pop().toLowerCase();
+  return ['pdf','doc','docx'].indexOf(ext) >= 0 ? ext : 'pdf';
+}
+
 function boot(){
   var base = {
-    safety: grabConst('SAFETY_DOCS'),
-    free: grabConst('FREE_DOCS'),
-    freq: grabConst('FREQUENT_DOCS'),
-    tagsSug: deriveSuggestions(grabConst('SAFETY_DOCS'))
+    instructions: grabConst('INSTRUCTIONS'),
+    frequent:     grabConst('FREQUENT_DOCS'),
+    safety:       grabConst('SAFETY_DOCS'),
+    tagsSug:      deriveSuggestions(grabConst('SAFETY_DOCS'))
   };
-  if(!base.safety.length && !base.free.length && !base.freq.length){
+  if(!base.safety.length && !base.instructions.length && !base.frequent.length){
     showBanner('info', 'Не найден data.js рядом с editor.html — база пустая. Положи editor.html в одну папку с data.js и обнови страницу.');
   }
   state = base;
+
+  var migrated = false;
+  try {
+    var old = JSON.parse(localStorage.getItem(OLD_LS_KEY) || 'null');
+    if (old && !localStorage.getItem(LS_KEY)) {
+      if (Array.isArray(old.safety) && old.safety.length) state.safety = old.safety;
+      if (Array.isArray(old.tagsSug) && old.tagsSug.length) state.tagsSug = dedupe(old.tagsSug.concat(state.tagsSug));
+      migrated = true;
+    }
+  } catch(e){}
+
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch(e){}
   if(saved){
-    var cmp = function(s){ return JSON.stringify([s.safety, s.free, s.freq]); };
-    var changed = cmp(saved) !== cmp(base);
-    state = saved;
-    if(!Array.isArray(state.tagsSug) || !state.tagsSug.length) state.tagsSug = deriveSuggestions(state.safety);
-    if(changed) showBanner('warn', 'В браузере есть правки, которых ещё нет на GitHub. Продолжай работу или скачай файл ниже. Кнопка «Сбросить» вернёт базу с сайта.', true);
+    if (Array.isArray(saved.safety)) state.safety = saved.safety;
+    if (Array.isArray(saved.instructions)) state.instructions = saved.instructions;
+    if (Array.isArray(saved.frequent)) state.frequent = saved.frequent;
+    if (Array.isArray(saved.tagsSug) && saved.tagsSug.length) state.tagsSug = saved.tagsSug;
   }
+
+  if (migrated) {
+    showBanner('warn', 'Черновики из старого редактора перенесены (телеграммы, справки, теги). Разделы «Инструкции» и «Часто запрашиваемые» нужно заполнить заново — они теперь файловые.');
+  } else if (saved) {
+    var cmp = function(s){ return JSON.stringify([s.safety, s.instructions, s.frequent]); };
+    var changed = cmp(saved) !== cmp({safety: grabConst('SAFETY_DOCS'), instructions: grabConst('INSTRUCTIONS'), frequent: grabConst('FREQUENT_DOCS')});
+    if (changed) showBanner('warn', 'В браузере есть правки, которых ещё нет на GitHub. Продолжай работу или скачай файл ниже. Кнопка «Сбросить» вернёт базу с сайта.');
+  }
+
   renderTags();
-  renderList(); renderFree(); renderFreq();
+  renderList(); renderInstr(); renderFreq();
 }
 
 function showBanner(cls, text){
   var b = document.getElementById('banner');
   b.innerHTML = '<div class="banner '+cls+'"><div>'+text+'</div></div>';
 }
-
 function persist(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
 
 function typeLabel(t){ return t==='telegram' ? 'Телеграмма' : 'Справка'; }
 function catLabel(c){ return c==='bd' ? 'Безопасность движения' : 'Охрана труда'; }
 
-function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function attr(s){ return esc(s); }
-
-// ---------- список ----------
 function renderList(){
   var arr = state.safety.slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
   var html = '';
   arr.forEach(function(d){
     html += '<div class="docrow">' +
-      '<div class="info"><span class="badge '+d.type.substr(0,2)+'">'+typeLabel(d.type)+'</span>' +
+      '<div class="info"><span class="badge '+(d.type==='telegram'?'tg':'sv')+'">'+typeLabel(d.type)+'</span>' +
       '<span class="badge '+d.category+'">'+catLabel(d.category)+'</span> ' +
       '<b>'+esc(d.number||'(без номера)')+'</b> <span class="muted">'+esc(d.dateLabel||d.date||'')+'</span>' +
       '<div>'+esc(d.title||'')+'</div>' +
@@ -213,7 +259,6 @@ function renderList(){
   document.getElementById('doc-list').innerHTML = html;
 }
 
-// ---------- форма ----------
 function nextId(cat){
   var yr = new Date().getFullYear();
   var prefix = (cat==='bd'?'bd':'ot')+'-'+yr+'-';
@@ -319,7 +364,209 @@ function onField(e){
   persist();
 }
 
-// ---------- операции ----------
+function renderInstr(){
+  var arr = (state.instructions||[]).slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
+  var html = '';
+  arr.forEach(function(d){
+    var realIdx = state.instructions.indexOf(d);
+    html += '<div class="instrrow">' +
+      '<div class="head">' +
+        '<b>'+esc(d.title||'(без названия)')+'</b>' +
+        '<span class="muted">'+esc(d.dateLabel||d.date||'—')+'</span>' +
+        '<span class="badge '+(d.format||'pdf')+'">'+String(d.format||'pdf').toUpperCase()+'</span>' +
+        '<span class="muted" style="font-family:monospace">'+esc(d.file||'файл не выбран')+'</span>' +
+        '<span class="ops" style="margin-left:auto;display:flex;gap:6px;">' +
+          '<button class="small" onclick="ui.editInstr('+realIdx+')">Править</button>' +
+          '<button class="small" onclick="ui.delInstr('+realIdx+')">Удалить</button>' +
+        '</span>' +
+      '</div>' +
+      '<div class="muted" style="margin-top:4px">'+esc(d.summary||'')+'</div>';
+
+    var changes = (d.changes||[]).slice().sort(function(a,b){ return (a.date||'').localeCompare(b.date||''); });
+    if (changes.length) {
+      html += '<div class="muted" style="margin-top:8px">Изменения ('+changes.length+'), по дате вступления в силу:</div>';
+      changes.forEach(function(c, ci){
+        html += '<div class="chg">' +
+          '<div class="crow">' +
+            '<b>'+esc(c.title || ('Изменение №'+(ci+1)))+'</b>' +
+            '<span class="muted">в силе с '+esc(c.dateLabel||c.date||'—')+'</span>' +
+            '<span class="badge '+(c.format||guessFormat(c.file))+'">'+String(c.format||guessFormat(c.file)).toUpperCase()+'</span>' +
+            '<span class="muted" style="font-family:monospace">'+esc(c.file||'файл не выбран')+'</span>' +
+            '<button class="small" style="margin-left:auto" onclick="ui.delChange('+realIdx+','+ci+')">✕</button>' +
+          '</div>' +
+        '</div>';
+      });
+    }
+    html += '<div style="margin-top:8px"><button class="small" onclick="ui.addChange('+realIdx+')">+ Добавить изменение к документу</button></div>';
+    html += '</div>';
+  });
+  if (!arr.length) html = '<div class="muted">Инструкций пока нет — добавь первую кнопкой ниже.</div>';
+  document.getElementById('instr-list').innerHTML = html;
+}
+
+var editingInstr = null;
+
+function openInstrForm(idx){
+  editingInstr = idx;
+  var d = idx >= 0 ? state.instructions[idx] : { id:'', title:'', summary:'', date:'', dateLabel:'', file:'', format:'pdf', changes:[] };
+  var f = '';
+  f += '<div class="grid2">' +
+    '<div class="field"><label>Код (латиница, уникальный)</label><input type="text" data-if="id" value="'+attr(d.id)+'"></div>' +
+    '<div class="field"><label>Дата вступления в силу (ГГГГ-ММ-ДД)</label><input type="date" data-if="date" value="'+attr(d.date)+'"></div>' +
+    '</div>';
+  f += '<div class="field"><label>Заголовок</label><input type="text" data-if="title" value="'+attr(d.title)+'"></div>';
+  f += '<div class="field"><label>Краткое описание</label><textarea data-if="summary">'+esc(d.summary)+'</textarea></div>';
+  f += '<div class="field"><label>Файл основной редакции (выбери с диска — путь docs/имя и формат подставятся сами)</label>' +
+       '<div class="filebox">' +
+         '<input type="file" accept=".pdf,.doc,.docx" data-if-file="main">' +
+         '<span class="fname" id="main-fname">'+esc(d.file||'не выбран')+'</span>' +
+       '</div>' +
+       '<div class="help">Если файл уже лежит в docs/ репозитория — просто впиши путь вручную:</div>' +
+       '<input type="text" data-if="file" value="'+attr(d.file)+'" placeholder="docs/имя_файла.pdf">' +
+       '</div>';
+  f += '<div class="field"><label>Формат</label>' +
+       '<select data-if="format">' +
+         ['pdf','doc','docx'].map(function(x){ return '<option value="'+x+'"'+(d.format===x?' selected':'')+'>'+x.toUpperCase()+'</option>'; }).join('') +
+       '</select></div>';
+
+  f += '<h3>Изменения к документу</h3>';
+  f += '<div id="changes-box">';
+  (d.changes||[]).forEach(function(c, i){
+    f += changeRow(c, i);
+  });
+  f += '</div>';
+  f += '<button class="small" onclick="ui.addChangeToForm()">+ Добавить изменение</button>';
+
+  f += '<div class="toolbar" style="margin-top:14px">' +
+       '<button class="primary" onclick="ui.saveInstr()">Сохранить инструкцию</button>' +
+       '<button onclick="ui.cancelInstr()">Отмена</button>' +
+       '</div>';
+  f += '<div id="instr-msg"></div>';
+
+  var box = document.getElementById('instr-form');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'instr-form';
+    box.className = 'card';
+    document.getElementById('instr-list').parentNode.insertBefore(box, document.getElementById('instr-list'));
+  }
+  box.innerHTML = '<h2>'+(idx>=0?'Редактирование инструкции':'Новая инструкция')+'</h2>' + f;
+  box.classList.remove('hidden');
+
+  var fileMain = box.querySelector('[data-if-file="main"]');
+  if (fileMain) fileMain.addEventListener('change', function(e){
+    var f = e.target.files[0];
+    if (!f) return;
+    var path = 'docs/' + f.name;
+    var fmt = guessFormat(f.name);
+    box.querySelector('[data-if="file"]').value = path;
+    box.querySelector('[data-if="format"]').value = fmt;
+    document.getElementById('main-fname').textContent = path + ' (' + fmt.toUpperCase() + ')';
+  });
+  box.querySelectorAll('[data-cf-file]').forEach(function(n){
+    n.addEventListener('change', function(e){
+      var f = e.target.files[0];
+      if (!f) return;
+      var ci = +n.getAttribute('data-ci');
+      var path = 'docs/' + f.name;
+      var fmt = guessFormat(f.name);
+      var row = n.closest('.chg');
+      row.querySelector('[data-cf-file-path]').value = path;
+      row.querySelector('[data-cf-file-fmt]').value = fmt;
+      row.querySelector('.fname').textContent = path + ' (' + fmt.toUpperCase() + ')';
+    });
+  });
+  box.scrollIntoView({behavior:'smooth'});
+}
+
+function changeRow(c, i){
+  return '<div class="chg" data-chg="'+i+'">' +
+    '<div class="crow">' +
+      '<input type="text" data-cf="title" data-ci="'+i+'" value="'+attr(c.title||('Изменение №'+(i+1)))+'" placeholder="Название (необязательно)">' +
+      '<input type="date" data-cf="date" data-ci="'+i+'" value="'+attr(c.date)+'">' +
+      '<span class="badge '+(c.format||'pdf')+'">'+String(c.format||'pdf').toUpperCase()+'</span>' +
+      '<button class="small" onclick="ui.removeChangeFromForm('+i+')">✕</button>' +
+    '</div>' +
+    '<div class="filebox" style="margin-top:6px">' +
+      '<input type="file" accept=".pdf,.doc,.docx" data-cf-file="1" data-ci="'+i+'">' +
+      '<span class="fname">'+esc(c.file||'не выбран')+'</span>' +
+    '</div>' +
+    '<input type="hidden" data-cf-file-path value="'+attr(c.file)+'">' +
+    '<input type="hidden" data-cf-file-fmt value="'+attr(c.format||'pdf')+'">' +
+    '</div>';
+}
+
+function renderFreq(){
+  var arr = state.frequent || [];
+  var html = '';
+  arr.forEach(function(d, i){
+    html += '<div class="instrrow">' +
+      '<div class="head">' +
+        '<b>'+esc(d.title||'(без названия)')+'</b>' +
+        '<span class="badge '+(d.format||'pdf')+'">'+String(d.format||'pdf').toUpperCase()+'</span>' +
+        '<span class="muted" style="font-family:monospace">'+esc(d.file||'файл не выбран')+'</span>' +
+        '<span class="ops" style="margin-left:auto;display:flex;gap:6px;">' +
+          '<button class="small" onclick="ui.editFreq('+i+')">Править</button>' +
+          '<button class="small" onclick="ui.delFreq('+i+')">Удалить</button>' +
+        '</span>' +
+      '</div>' +
+      '<div class="muted" style="margin-top:4px">'+esc(d.meta||'')+'</div>' +
+    '</div>';
+  });
+  if (!arr.length) html = '<div class="muted">Часто запрашиваемых пока нет — добавь первый кнопкой ниже.</div>';
+  document.getElementById('freq-list').innerHTML = html;
+}
+
+var editingFreq = null;
+
+function openFreqForm(idx){
+  editingFreq = idx;
+  var d = idx >= 0 ? state.frequent[idx] : { id:'', title:'', meta:'', file:'', format:'pdf' };
+  var f = '';
+  f += '<div class="grid2">' +
+    '<div class="field"><label>Код (латиница, уникальный)</label><input type="text" data-ff="id" value="'+attr(d.id)+'"></div>' +
+    '<div class="field"><label>Формат</label><select data-ff="format">' +
+      ['pdf','doc','docx'].map(function(x){ return '<option value="'+x+'"'+(d.format===x?' selected':'')+'>'+x.toUpperCase()+'</option>'; }).join('') +
+    '</select></div>' +
+    '</div>';
+  f += '<div class="field"><label>Название</label><input type="text" data-ff="title" value="'+attr(d.title)+'"></div>';
+  f += '<div class="field"><label>Реквизиты</label><input type="text" data-ff="meta" value="'+attr(d.meta)+'"></div>';
+  f += '<div class="field"><label>Файл (выбери с диска — путь docs/имя и формат подставятся сами)</label>' +
+       '<div class="filebox">' +
+         '<input type="file" accept=".pdf,.doc,.docx" data-ff-file="1">' +
+         '<span class="fname" id="freq-fname">'+esc(d.file||'не выбран')+'</span>' +
+       '</div>' +
+       '<input type="text" data-ff="file" value="'+attr(d.file)+'" placeholder="docs/имя_файла.pdf" style="margin-top:6px">' +
+       '</div>';
+  f += '<div class="toolbar" style="margin-top:14px">' +
+       '<button class="primary" onclick="ui.saveFreq()">Сохранить</button>' +
+       '<button onclick="ui.cancelFreq()">Отмена</button>' +
+       '</div>';
+  f += '<div id="freq-msg"></div>';
+
+  var box = document.getElementById('freq-form');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'freq-form';
+    box.className = 'card';
+    document.getElementById('freq-list').parentNode.insertBefore(box, document.getElementById('freq-list'));
+  }
+  box.innerHTML = '<h2>'+(idx>=0?'Редактирование документа':'Новый часто запрашиваемый')+'</h2>' + f;
+  box.classList.remove('hidden');
+
+  var fileF = box.querySelector('[data-ff-file]');
+  if (fileF) fileF.addEventListener('change', function(e){
+    var f = e.target.files[0];
+    if (!f) return;
+    var path = 'docs/' + f.name;
+    var fmt = guessFormat(f.name);
+    box.querySelector('[data-ff="file"]').value = path;
+    box.querySelector('[data-ff="format"]').value = fmt;
+    document.getElementById('freq-fname').textContent = path + ' (' + fmt.toUpperCase() + ')';
+  });
+  box.scrollIntoView({behavior:'smooth'});
+}
+
 var ui = {
   edit: function(id){ openForm(state.safety.find(function(d){return d.id===id;}), false); },
   newBlank: function(type, cat){ var d = blank(type,cat); d.id = nextId(cat); openForm(d, true); },
@@ -405,47 +652,247 @@ var ui = {
   addTrack: function(){ editing.track.push(['','']); persist(); renderForm(); },
   delTrack: function(i){ editing.track.splice(i,1); persist(); renderForm(); },
 
-  addFree: function(){ state.free.push({title:'',meta:'',summary:''}); persist(); renderFree(); },
-  addFreq: function(){ state.freq.push({title:'',meta:''}); persist(); renderFreq(); },
+  addInstr: function(){ openInstrForm(-1); },
+  editInstr: function(idx){ openInstrForm(idx); },
+  delInstr: function(idx){
+    if(!confirm('Удалить инструкцию «'+state.instructions[idx].title+'»?')) return;
+    state.instructions.splice(idx,1);
+    persist(); renderInstr();
+  },
+  saveInstr: function(){
+    var box = document.getElementById('instr-form');
+    var d = {
+      id: box.querySelector('[data-if="id"]').value.trim(),
+      title: box.querySelector('[data-if="title"]').value.trim(),
+      summary: box.querySelector('[data-if="summary"]').value.trim(),
+      date: box.querySelector('[data-if="date"]').value,
+      dateLabel: '',
+      file: box.querySelector('[data-if="file"]').value.trim(),
+      format: box.querySelector('[data-if="format"]').value,
+      changes: []
+    };
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.date);
+    if (m) d.dateLabel = m[3]+'.'+m[2]+'.'+m[1];
+
+    box.querySelectorAll('[data-chg]').forEach(function(chgEl){
+      var ci = +chgEl.getAttribute('data-chg');
+      var title = chgEl.querySelector('[data-cf="title"]').value.trim();
+      var date = chgEl.querySelector('[data-cf="date"]').value;
+      var file = chgEl.querySelector('[data-cf-file-path]').value.trim();
+      var fmt = chgEl.querySelector('[data-cf-file-fmt]').value || guessFormat(file);
+      var cm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+      d.changes.push({
+        id: d.id + '-ch' + (ci+1),
+        title: title || ('Изменение №' + (ci+1)),
+        date: date,
+        dateLabel: cm ? cm[3]+'.'+cm[2]+'.'+cm[1] : '',
+        file: file,
+        format: fmt
+      });
+    });
+
+    var errs = [];
+    if (!d.id || !/^[a-z0-9-]+$/.test(d.id)) errs.push('код: только латиница, цифры и дефис');
+    else {
+      var dup = state.instructions.filter(function(x){ return x.id===d.id; }).length;
+      if (editingInstr < 0 && dup > 0) errs.push('код "'+d.id+'" уже занят');
+      if (editingInstr >= 0 && dup > 1) errs.push('код "'+d.id+'" дублируется');
+    }
+    if (!d.title) errs.push('заголовок пуст');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) errs.push('дата основной редакции в формате ГГГГ-ММ-ДД');
+    if (!d.file) errs.push('не выбран файл основной редакции');
+    var warns = [];
+    d.changes.forEach(function(c, i){
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date)) warns.push('изменение №'+(i+1)+': не указана дата вступления');
+      if (!c.file) warns.push('изменение №'+(i+1)+': не выбран файл');
+    });
+
+    var msg = document.getElementById('instr-msg');
+    if (errs.length) {
+      msg.innerHTML = '<div class="err">Исправь: '+esc(errs.join('; '))+'</div>';
+      return;
+    }
+    if (editingInstr >= 0) state.instructions[editingInstr] = d;
+    else state.instructions.push(d);
+    persist();
+    msg.innerHTML = '<div class="ok">Сохранено в браузере.'+(warns.length ? ' Предупреждения: '+esc(warns.join('; ')) : '')+' Не забудь скачать data.js.</div>';
+    document.getElementById('instr-form').classList.add('hidden');
+    editingInstr = null;
+    renderInstr();
+  },
+  cancelInstr: function(){
+    editingInstr = null;
+    document.getElementById('instr-form').classList.add('hidden');
+  },
+  addChangeToForm: function(){
+    var box = document.getElementById('instr-form');
+    var box2 = box.querySelector('#changes-box');
+    var i = box2.children.length;
+    var div = document.createElement('div');
+    div.innerHTML = changeRow({ title:'', date:'', file:'', format:'pdf' }, i);
+    var row = div.firstChild;
+    box2.appendChild(row);
+    var fileInp = row.querySelector('[data-cf-file]');
+    fileInp.addEventListener('change', function(e){
+      var f = e.target.files[0];
+      if (!f) return;
+      var path = 'docs/' + f.name;
+      var fmt = guessFormat(f.name);
+      row.querySelector('[data-cf-file-path]').value = path;
+      row.querySelector('[data-cf-file-fmt]').value = fmt;
+      row.querySelector('.fname').textContent = path + ' (' + fmt.toUpperCase() + ')';
+    });
+  },
+  removeChangeFromForm: function(i){
+    var box = document.getElementById('instr-form');
+    var box2 = box.querySelector('#changes-box');
+    var rows = box2.querySelectorAll('[data-chg]');
+    if (rows[i]) rows[i].remove();
+    var newRows = box2.querySelectorAll('[data-chg]');
+    newRows.forEach(function(row, idx){ row.setAttribute('data-chg', idx); });
+  },
+  addChange: function(realIdx){
+    var d = state.instructions[realIdx];
+    d.changes = d.changes || [];
+    var n = d.changes.length + 1;
+    d.changes.push({
+      id: d.id + '-ch' + n,
+      title: 'Изменение №' + n,
+      date: '',
+      dateLabel: '',
+      file: '',
+      format: 'pdf'
+    });
+    persist(); renderInstr();
+  },
+  delChange: function(realIdx, ci){
+    var d = state.instructions[realIdx];
+    if (!confirm('Удалить изменение?')) return;
+    d.changes.splice(ci, 1);
+    persist(); renderInstr();
+  },
+
+  addFreq: function(){ openFreqForm(-1); },
+  editFreq: function(idx){ openFreqForm(idx); },
+  delFreq: function(idx){
+    if(!confirm('Удалить документ «'+state.frequent[idx].title+'»?')) return;
+    state.frequent.splice(idx,1);
+    persist(); renderFreq();
+  },
+  saveFreq: function(){
+    var box = document.getElementById('freq-form');
+    var d = {
+      id: box.querySelector('[data-ff="id"]').value.trim(),
+      title: box.querySelector('[data-ff="title"]').value.trim(),
+      meta: box.querySelector('[data-ff="meta"]').value.trim(),
+      file: box.querySelector('[data-ff="file"]').value.trim(),
+      format: box.querySelector('[data-ff="format"]').value
+    };
+    var errs = [];
+    if (!d.id || !/^[a-z0-9-]+$/.test(d.id)) errs.push('код: только латиница, цифры и дефис');
+    else {
+      var dup = state.frequent.filter(function(x){ return x.id===d.id; }).length;
+      if (editingFreq < 0 && dup > 0) errs.push('код "'+d.id+'" уже занят');
+      if (editingFreq >= 0 && dup > 1) errs.push('код "'+d.id+'" дублируется');
+    }
+    if (!d.title) errs.push('название пусто');
+    if (!d.file) errs.push('не выбран файл');
+    var msg = document.getElementById('freq-msg');
+    if (errs.length) {
+      msg.innerHTML = '<div class="err">Исправь: '+esc(errs.join('; '))+'</div>';
+      return;
+    }
+    if (editingFreq >= 0) state.frequent[editingFreq] = d;
+    else state.frequent.push(d);
+    persist();
+    msg.innerHTML = '<div class="ok">Сохранено в браузере.</div>';
+    document.getElementById('freq-form').classList.add('hidden');
+    editingFreq = null;
+    renderFreq();
+  },
+  cancelFreq: function(){
+    editingFreq = null;
+    document.getElementById('freq-form').classList.add('hidden');
+  },
 
   exportFile: function(){
+    var allIds = [];
+    var problems = [];
+    (state.instructions||[]).forEach(function(d, i){
+      if (!d.id) problems.push('инструкция №'+(i+1)+': пустой код');
+      else if (allIds.indexOf(d.id) >= 0) problems.push('инструкция "'+d.id+'": дублирующийся код');
+      else allIds.push(d.id);
+      (d.changes||[]).forEach(function(c, j){
+        if (!c.id) problems.push('инструкция "'+d.id+'", изменение №'+(j+1)+': пустой код');
+        else if (allIds.indexOf(c.id) >= 0) problems.push('изменение "'+c.id+'": дублирующийся код');
+        else allIds.push(c.id);
+      });
+    });
+    (state.frequent||[]).forEach(function(d, i){
+      if (!d.id) problems.push('частый документ №'+(i+1)+': пустой код');
+      else if (allIds.indexOf(d.id) >= 0) problems.push('частый "'+d.id+'": дублирующийся код');
+      else allIds.push(d.id);
+    });
+    (state.safety||[]).forEach(function(d, i){
+      if (!d.id) problems.push('документ БД №'+(i+1)+': пустой код');
+      else if (allIds.indexOf(d.id) >= 0) problems.push('документ "'+d.id+'": дублирующийся код');
+      else allIds.push(d.id);
+    });
+
+    if (problems.length) {
+      document.getElementById('export-msg').innerHTML =
+        '<div class="err">Файл не скачан — исправь ошибки:<br>'+esc(problems.join('<br>'))+'</div>';
+      return;
+    }
+
+    var warns = [];
+    (state.instructions||[]).forEach(function(d){
+      if (!d.file) warns.push('инструкция "'+d.id+'": не выбран файл — на сайте будет пустая ссылка');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date||'')) warns.push('инструкция "'+d.id+'": не указана дата вступления в силу');
+    });
+
     var head =
 '// ============================================================\n'+
 '// Путеец — данные приложения\n'+
-'// Этот файл общий для главной страницы (index.html) и раздела\n'+
-'// «Безопасность движения» (safety.html). Собран редактором.\n'+
+'// Общий файл для index.html, safety.html, doc-viewer.html, editor.html.\n'+
+'// Собран редактором.\n'+
 '//\n'+
-'// Поля SAFETY_DOCS:\n'+
-'//   id       — уникальный код (латиница, без пробелов)\n'+
-'//   category — \'bd\' (безопасность движения) или \'ot\' (охрана труда)\n'+
-'//   type     — \'telegram\' или \'spravka\'\n'+
-'//   number   — номер телеграммы или «Оперативная справка»\n'+
-'//   date     — дата ГГГГ-ММ-ДД (сортировка); dateLabel — как показываем\n'+
-'//   tags     — теги из общего словаря\n'+
+'// INSTRUCTIONS — «Инструкции и правила» (файловые документы):\n'+
+'//   id, title, summary, date (ГГГГ-ММ-ДД), dateLabel, file (docs/...), format (pdf|doc|docx),\n'+
+'//   changes — массив изменений { id, title, date, dateLabel, file, format }.\n'+
+'//   Порядок версий на сайте — ПО ДАТЕ ВСТУПЛЕНИЯ В СИЛУ, а не по дате загрузки в репозиторий.\n'+
+'//\n'+
+'// FREQUENT_DOCS — «Часто запрашиваемые» (файловые): id, title, meta, file, format.\n'+
+'//\n'+
+'// SAFETY_DOCS — телеграммы и справки (как раньше).\n'+
 '// ============================================================\n';
-    var js = head + '\nconst FREE_DOCS = ' + JSON.stringify(state.free, null, 2) + ';\n\n' +
-      'const FREQUENT_DOCS = ' + JSON.stringify(state.freq, null, 2) + ';\n\n' +
-      'const SAFETY_DOCS = ' + JSON.stringify(state.safety, null, 2) + ';\n';
+    var js = head + '\nconst INSTRUCTIONS = ' + JSON.stringify(state.instructions || [], null, 2) + ';\n\n' +
+      'const FREQUENT_DOCS = ' + JSON.stringify(state.frequent || [], null, 2) + ';\n\n' +
+      'const SAFETY_DOCS = ' + JSON.stringify(state.safety || [], null, 2) + ';\n';
     var blob = new Blob([js], {type:'text/javascript;charset=utf-8'});
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'data.js';
     document.body.appendChild(a); a.click(); a.remove();
-    document.getElementById('export-msg').innerHTML = '<div class="ok">Файл data.js скачан. Загрузи его в репозиторий: Add file → Upload files → Commit changes.</div>';
+
+    var msg = '<div class="ok">Файл data.js скачан. Загрузи его в репозиторий: Add file → Upload files → Commit changes.</div>';
+    if (warns.length) msg += '<div class="banner warn" style="margin-top:8px">Предупреждения (файл скачан, но проверь):<br>'+esc(warns.join('<br>'))+'</div>';
+    document.getElementById('export-msg').innerHTML = msg;
   },
 
   resetAll: function(){
     if(!confirm('Убрать все правки и вернуться к базе с сайта? Скачанные ранее data.js это не отменит.')) return;
     localStorage.removeItem(LS_KEY);
-    editing = null;
+    editing = null; editingInstr = null; editingFreq = null;
     document.getElementById('editor-card').classList.add('hidden');
+    var f = document.getElementById('instr-form'); if (f) f.classList.add('hidden');
+    var f2 = document.getElementById('freq-form'); if (f2) f2.classList.add('hidden');
     document.getElementById('banner').innerHTML = '';
     boot();
   }
 };
 window.ui = ui;
 
-// ---------- словарь тегов ----------
 function renderTags(){
   var counts = {}, cats = {};
   state.safety.forEach(function(d){
@@ -460,7 +907,6 @@ function renderTags(){
   Object.keys(counts).forEach(function(t){ if(names.indexOf(t)<0) names.push(t); });
   names.sort(function(a,b){ return a.localeCompare(b,'ru'); });
 
-  // группировка по категориям
   var groups = { both: [], bd: [], ot: [], none: [] };
   names.forEach(function(t){
     var cl = Object.keys(cats[t]||{});
@@ -491,45 +937,6 @@ function renderTags(){
   var inp = document.getElementById('newdicttag');
   if(inp) inp.addEventListener('keydown', function(e){ if(e.key==='Enter') ui.addDictTag(); });
 }
-
-// ---------- бесплатные и частые ----------
-function renderFree(){
-  var h = '';
-  state.free.forEach(function(d,i){
-    h += '<div class="docrow"><div class="info" style="flex:3">' +
-      '<input data-f="free-title" data-i="'+i+'" value="'+attr(d.title)+'" placeholder="Название" style="width:100%;font:inherit;font-weight:600;padding:6px 8px;border:1px solid var(--line);border-radius:8px">' +
-      '<input data-f="free-meta" data-i="'+i+'" value="'+attr(d.meta)+'" placeholder="Реквизиты (редакция, № приказа)" style="width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:4px">' +
-      '<textarea data-f="free-summary" data-i="'+i+'" placeholder="Краткое описание" style="width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:4px;min-height:48px">'+esc(d.summary)+'</textarea>' +
-      '</div><div class="ops"><button class="small" onclick="ui.delFree('+i+')">✕</button></div></div>';
-  });
-  document.getElementById('free-list').innerHTML = h;
-  document.getElementById('free-list').querySelectorAll('input,textarea').forEach(function(n){
-    n.addEventListener('input', function(){
-      var i = +n.getAttribute('data-i');
-      var f = n.getAttribute('data-f').slice(5);
-      state.free[i][f] = n.value; persist();
-    });
-  });
-}
-function renderFreq(){
-  var h = '';
-  state.freq.forEach(function(d,i){
-    h += '<div class="docrow"><div class="info" style="flex:3">' +
-      '<input data-f="freq-title" data-i="'+i+'" value="'+attr(d.title)+'" placeholder="Название" style="width:100%;font:inherit;font-weight:600;padding:6px 8px;border:1px solid var(--line);border-radius:8px">' +
-      '<input data-f="freq-meta" data-i="'+i+'" value="'+attr(d.meta)+'" placeholder="Реквизиты" style="width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:4px">' +
-      '</div><div class="ops"><button class="small" onclick="ui.delFreq('+i+')">✕</button></div></div>';
-  });
-  document.getElementById('freq-list').innerHTML = h;
-  document.getElementById('freq-list').querySelectorAll('input').forEach(function(n){
-    n.addEventListener('input', function(){
-      var i = +n.getAttribute('data-i');
-      var f = n.getAttribute('data-f').slice(5);
-      state.freq[i][f] = n.value; persist();
-    });
-  });
-}
-ui.delFree = function(i){ if(confirm('Удалить бесплатный документ?')){ state.free.splice(i,1); persist(); renderFree(); } };
-ui.delFreq = function(i){ if(confirm('Удалить документ?')){ state.freq.splice(i,1); persist(); renderFreq(); } };
 
 boot();
 </script>

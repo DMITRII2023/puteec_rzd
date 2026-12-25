@@ -1,8 +1,5 @@
 // ============================================================
 // Путеец — страница раздела «Безопасность движения»
-// Телеграммы и оперативные справки в одном списке:
-// фильтры по категории (БД / ОТ), типу (телеграмма / справка),
-// фильтр по тегам, поиск.
 // ============================================================
 
 const TYPE_LABEL = { telegram: 'телеграмма', spravka: 'справка' };
@@ -17,7 +14,6 @@ const state = {
   detailId: null
 };
 
-// --- Читаем параметры адресной строки: ?cat=ot&tag=... и #id документа ---
 (function initFromUrl() {
   const params = new URLSearchParams(location.search);
   if (params.get('cat') === 'ot' || params.get('cat') === 'bd') state.cat = params.get('cat');
@@ -42,7 +38,6 @@ function filtered() {
     .sort(byDate);
 }
 
-// ===== Чипсы тегов (строятся из базы автоматически) =====
 function tagList() {
   const counts = new Map();
   SAFETY_DOCS.forEach(d => (d.tags || []).forEach(t => counts.set(t, (counts.get(t) || 0) + 1)));
@@ -80,7 +75,6 @@ function bindTagChips() {
   });
 }
 
-// ===== Список =====
 function listItem(d) {
   const item = document.createElement('article');
   item.className = 'doc-item' + (state.unlocked ? '' : ' locked');
@@ -98,7 +92,6 @@ function listItem(d) {
         (state.unlocked ? 'подписка активна' : 'подписка') + '</span>' +
       '<button class="btn" type="button">Открыть</button>' +
     '</div>';
-  // клик по тегу в карточке = фильтр по этому тегу
   item.querySelectorAll('.tagchip').forEach(chip => {
     chip.addEventListener('click', () => applyTag(chip.dataset.tag));
   });
@@ -132,7 +125,6 @@ function applyTag(tag) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// ===== Детальная карточка =====
 function caseBlock(c) {
   return '<div class="block"><h4>' + c.time + ' — ' + c.place + '</h4>' +
     '<p>' + c.text + '</p>' +
@@ -196,7 +188,6 @@ function showDetail(id, noScroll) {
   const list = document.getElementById('doc-list');
   list.innerHTML = '';
   root.innerHTML = detailHtml(d);
-  // клик по тегу в карточке — фильтр по нему
   root.querySelectorAll('.tagchip[data-tag]').forEach(chip => {
     chip.addEventListener('click', () => applyTag(chip.dataset.tag));
   });
@@ -216,7 +207,6 @@ function showDetail(id, noScroll) {
   if (!noScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// ===== Фильтры =====
 function bindChips(containerId, key) {
   const box = document.getElementById(containerId);
   box.addEventListener('click', e => {

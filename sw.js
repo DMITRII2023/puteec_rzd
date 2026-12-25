@@ -1,13 +1,15 @@
 // ============================================================
 // Путеец — service worker: офлайн-режим
-// При каждом обновлении файлов приложения меняй номер версии
-// в названии кеша (например, putees-v6 -> putees-v7) — кеш перезапишется.
+// Версия кеша: putees-v10
 // ============================================================
-const CACHE = 'putees-v7';
+const CACHE = 'putees-v10';
 const ASSETS = [
-  './', './index.html', './safety.html',
-  './style.css', './data.js', './app.js', './safety.js',
-  './icon-192.png', './icon-512.png'
+  './', './index.html', './safety.html', './editor.html', './doc-viewer.html',
+  './style.css', './data.js', './app.js', './safety.js', './pwa.js',
+  './manifest.json',
+  './icon-192.png', './icon-512.png',
+  './icon-maskable-192.png', './icon-maskable-512.png',
+  './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', e => {
