@@ -26,8 +26,6 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:"PT Sans",Arial
 .container{max-width:820px;margin:0 auto;padding:0 16px 20px;}
 .page-title{font-size:clamp(30px,7vw,44px);font-weight:700;margin:28px 0 8px;letter-spacing:-0.5px;}
 .section-title{font-size:22px;font-weight:700;margin:40px 0 16px;}
-.back-link{display:inline-block;margin-top:16px;color:var(--rzd-red);text-decoration:none;font-size:15px;}
-.back-link:hover{text-decoration:underline;}
 
 /* Счётчики как на сайте РЖД */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 0 20px;}
@@ -36,8 +34,6 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:"PT Sans",Arial
 .stat-cap{font-size:14px;color:var(--muted);}
 .red-rule{height:3px;background:var(--rzd-red);border-radius:2px;margin-bottom:20px;}
 .hint{color:var(--text);margin:0 0 6px;}
-.hint a{color:var(--rzd-red);text-decoration:none;font-weight:700;}
-.hint a:hover{text-decoration:underline;}
 
 /* Списки разделов и документов: плоские строки с тонкими разделителями */
 .sections-list{display:flex;flex-direction:column;}
@@ -47,64 +43,26 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:"PT Sans",Arial
 .doc-list{display:flex;flex-direction:column;}
 .doc-item{padding:16px 4px;border-bottom:1px solid var(--line);transition:background .15s ease;}
 .doc-item:hover{background:var(--hover);}
-.doc-item h3{margin:4px 0;font-size:18px;line-height:1.35;}
+.doc-item h3{margin:0 0 4px;font-size:18px;line-height:1.35;}
 .doc-meta{font-size:13px;color:var(--muted);}
-.doc-summary{margin:8px 0 0;font-size:15px;color:#444;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+.doc-summary{margin:8px 0 0;font-size:15px;color:#444;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 .doc-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;}
 
-/* Платный документ */
+/* Платная телеграмма */
 .doc-item.locked{border-left:3px solid var(--rzd-red);padding-left:12px;}
 .lock-row{display:flex;gap:10px;align-items:flex-start;}
-
-/* Метки типа и категории */
-.row-badges{display:flex;flex-wrap:wrap;gap:6px;}
-.badge-type{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;}
-.badge-type.telegram{background:#e8f0fe;color:#1a4b9c;}
-.badge-type.spravka{background:#e6f4ea;color:#1e7b34;}
-.badge-cat{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;background:#f2f2f2;color:var(--muted);}
 
 /* Метки */
 .tag{display:inline-block;vertical-align:middle;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:700;letter-spacing:.5px;}
 .tag.free{background:#f2f2f2;color:var(--muted);}
 .tag.premium{background:#fdecec;color:var(--rzd-red);}
 
-/* Теги-чипсы в карточке */
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;}
-.tagchip{background:#f2f2f2;border-radius:12px;padding:3px 10px;font-size:12px;color:#555;}
-
-/* Фильтры и поиск (страница раздела) */
-.toolbar{display:flex;flex-direction:column;gap:8px;margin:16px 0;}
-.chips{display:flex;flex-wrap:wrap;gap:8px;}
-.chip{border:1px solid var(--line);background:#fff;color:var(--text);padding:6px 14px;border-radius:18px;font-size:14px;font-family:inherit;cursor:pointer;transition:all .15s ease;}
-.chip:hover{border-color:var(--rzd-red);color:var(--rzd-red);}
-.chip.active{background:var(--rzd-red);border-color:var(--rzd-red);color:#fff;}
-.chip.active:hover{color:#fff;}
-.search-box{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:4px;padding:8px 12px;background:#fff;}
-.search-box input{border:none;outline:none;flex:1;font-size:15px;font-family:inherit;background:transparent;color:var(--text);}
-.count{font-size:13px;color:var(--muted);}
-
-/* Детальная карточка */
-.detail{background:#fff;border:1px solid var(--line);border-radius:8px;padding:20px;margin-top:16px;}
-.detail h2{margin:6px 0 4px;font-size:22px;line-height:1.3;}
-.detail .doc-meta{margin-bottom:4px;}
-.block{border-left:3px solid var(--rzd-red);background:#fafafa;padding:12px 14px;margin:14px 0;border-radius:0 6px 6px 0;}
-.block h4{margin:0 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.4px;color:var(--rzd-red);}
-.block p{margin:6px 0;font-size:15px;}
-.block ul{margin:6px 0 0;padding-left:18px;font-size:15px;}
-.kv-table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0;}
-.kv-table td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top;}
-.kv-table td:first-child{color:var(--muted);width:45%;}
-
-/* Пейволл */
-.paywall{border:1px dashed var(--rzd-red);border-radius:8px;padding:16px;margin-top:16px;text-align:center;background:#fffafa;}
-.paywall p{margin:0 0 12px;color:#555;}
-.paywall .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
-
 /* Кнопки */
 .btn{background:var(--rzd-red);color:#fff;border:none;padding:8px 16px;border-radius:4px;cursor:pointer;font-size:14px;font-family:inherit;transition:background .15s ease;}
 .btn:hover{background:var(--rzd-red-dark);}
 .btn.ghost{background:#fff;color:var(--rzd-red);border:1px solid var(--rzd-red);padding:6px 14px;}
 .btn.ghost:hover{background:#fdecec;}
+.btn.clicked{background:#fff;color:var(--rzd-red);border:1px solid var(--rzd-red);}
 
 /* Подвал */
 .app-footer{border-top:1px solid var(--line);margin-top:16px;padding:16px;color:var(--muted);font-size:13px;text-align:center;}
@@ -118,24 +76,4 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:"PT Sans",Arial
 @media (max-width:520px){
   .doc-item h3{font-size:16px;}
   .sections-list a{font-size:16px;}
-  .detail{padding:14px;}
-}
-
-/* Фильтр по тегам (страница раздела) */
-.chips.tags{gap:6px;}
-.chips.tags .chip{font-size:13px;padding:5px 12px;font-weight:600;}
-.tagchip.clickable{border:1px solid transparent;background:#f2f2f2;color:#555;cursor:pointer;font-family:inherit;transition:all .15s ease;}
-.tagchip.clickable:hover{border-color:var(--rzd-red);color:var(--rzd-red);}
-
-
-/* ---------- PWA: полоска «Нет сети» ---------- */
-#net-banner {
-  position: fixed;
-  left: 0; right: 0; bottom: 0;
-  background: #1a1a1a;
-  color: #fff;
-  font-size: 13px;
-  text-align: center;
-  padding: 10px 16px;
-  z-index: 50;
 }

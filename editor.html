@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Редактор базы — Путеец</title>
+<style>
+:root{--red:#c8102e;--ink:#1c1c1e;--muted:#6b7280;--line:#e5e7eb;--bg:#f5f6f8;--card:#fff;--green:#0a7d33}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+header{background:var(--red);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header .logo{font-weight:800;font-size:19px;letter-spacing:.5px}
+header .sub{opacity:.85;font-size:13px}
+main{max-width:860px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 10px}
+h3{font-size:15px;margin:14px 0 6px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;padding:7px 12px}
+button.primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+button.ghost{background:transparent}
+button.small{padding:4px 9px;font-size:13px}
+button:disabled{opacity:.45;cursor:default}
+.banner{border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner.warn{background:#fff7e6;border:1px solid #f2d18b}
+.banner.info{background:#eef4ff;border:1px solid #b9cdf5}
+.docrow{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.docrow:first-of-type{border-top:none}
+.docrow .info{flex:1;min-width:220px}
+.docrow .ops{display:flex;gap:6px;flex-wrap:wrap}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;vertical-align:middle;margin-right:6px}
+.badge.tg{background:#e8f0fe;color:#1a56c4}
+.badge.sv{background:#e6f6ec;color:#0a7d33}
+.badge.bd{background:#fdeaea;color:#b0232f}
+.badge.ot{background:#fff3e0;color:#a05a00}
+.muted{color:var(--muted);font-size:13px}
+.field{margin-bottom:12px}
+.field label{display:block;font-weight:600;font-size:13px;margin-bottom:4px}
+.field input[type=text],.field input[type=date],.field textarea,.field select{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.field textarea{min-height:72px;resize:vertical}
+.field input:focus,.field textarea:focus{outline:2px solid #f3b6bf;border-color:var(--red)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:13px;background:#fff;cursor:pointer;user-select:none}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip.add{border-style:dashed;color:var(--muted)}
+.case{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fbfbfc}
+.trackrow{display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;margin-bottom:6px}
+.trackrow input{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px}
+.err{color:var(--red);font-size:13px;font-weight:600;margin-top:6px}
+.ok{color:var(--green);font-size:13px;font-weight:600;margin-top:6px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px}
+hr.sep{border:none;border-top:1px solid var(--line);margin:14px 0}
+.hidden{display:none}
+.freetitle{font-weight:600}
+.help{font-size:12.5px;color:var(--muted);margin-top:4px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">ПУТЕЕЦ</div>
+  <div class="sub">Редактор базы документов</div>
+</header>
+<main>
+  <div id="banner"></div>
+
+  <section class="card">
+    <h2>Документы базы</h2>
+    <div class="muted" style="margin-bottom:6px">Телеграммы и справки раздела «Безопасность движения» и «Охрана труда». Правки сохраняются в браузере автоматически.</div>
+    <div id="doc-list"></div>
+    <div class="toolbar" style="margin-top:12px">
+      <button class="primary" onclick="ui.newBlank('telegram','bd')">+ Новая телеграмма</button>
+      <button class="primary" onclick="ui.newBlank('spravka','bd')">+ Новая справка</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="editor-card">
+    <h2 id="editor-title">Редактирование</h2>
+    <div id="editor-form"></div>
+    <div class="toolbar">
+      <button class="primary" onclick="ui.saveDoc()">Сохранить документ</button>
+      <button onclick="ui.closeEditor()">Закрыть без сохранения</button>
+    </div>
+    <div id="editor-msg"></div>
+  </section>
+
+  <section class="card">
+    <h2>Бесплатные документы (главная страница)</h2>
+    <div id="free-list"></div>
+    <div class="toolbar" style="margin-top:10px"><button class="small" onclick="ui.addFree()">+ Добавить документ</button></div>
+    <h3>Часто запрашиваемые документы</h3>
+    <div id="freq-list"></div>
+    <div class="toolbar" style="margin-top:10px"><button class="small" onclick="ui.addFreq()">+ Добавить документ</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Готовый файл для GitHub</h2>
+    <div class="muted" style="margin-bottom:10px">Нажми кнопку — скачается свежий <b>data.js</b>. Загрузи его в репозиторий: Add file → Upload files → Commit changes. Через минуту сайт обновится.</div>
+    <div class="toolbar">
+      <button class="primary" onclick="ui.exportFile()">⬇ Скачать data.js</button>
+      <button onclick="ui.resetAll()">Сбросить правки (вернуть базу с сайта)</button>
+    </div>
+    <div id="export-msg"></div>
+  </section>
+</main>
+
+<script src="data.js"></script>
+<script>
+'use strict';
+var TAGS = ['сигналист','ограждение места работ','пропуск подвижного состава','работа в окне','соседний путь','ПРЛ','столкновение с техникой','несвоевременное оповещение','переезд','мотовоз','травмирование','сход подвижного состава','стрелочный перевод','утикание рельсов','габарит','контактная сеть','гидравлический инструмент'];
+var LS_KEY = 'putees-editor-v1';
+var state = null;
+var editing = null;   // ссылка на редактируемый объект или null
+var pristine = null;  // снимок на момент открытия формы
+
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+function blank(type, cat){
+  var d = { id:'', category:cat, type:type, number:'', date:'', dateLabel:'',
+            title:'', tags:[], summary:'' };
+  if(type==='telegram'){ d.address=''; d.cases=[]; }
+  else { d.place=''; d.event=''; d.window=''; d.cause=''; d.consequences=''; d.track=[]; }
+  return d;
+}
+
+function grabConst(name){
+  try { if (typeof eval(name) !== 'undefined') return clone(eval(name)); } catch(e){}
+  return [];
+}
+function boot(){
+  var base = {
+    safety: grabConst('SAFETY_DOCS'),
+    free: grabConst('FREE_DOCS'),
+    freq: grabConst('FREQUENT_DOCS')
+  };
+  if(!base.safety.length && !base.free.length && !base.freq.length){
+    showBanner('info', 'Не найден data.js рядом с editor.html — база пустая. Положи editor.html в одну папку с data.js и обнови страницу.');
+  }
+  state = base;
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch(e){}
+  if(saved){
+    var changed = JSON.stringify(saved) !== JSON.stringify(base);
+    state = saved;
+    if(changed) showBanner('warn', 'В браузере есть правки, которых ещё нет на GitHub. Продолжай работу или скачай файл ниже. Кнопка «Сбросить» вернёт базу с сайта.', true);
+  }
+  renderList(); renderFree(); renderFreq();
+}
+
+function showBanner(cls, text){
+  var b = document.getElementById('banner');
+  b.innerHTML = '<div class="banner '+cls+'"><div>'+text+'</div></div>';
+}
+
+function persist(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
+
+function typeLabel(t){ return t==='telegram' ? 'Телеграмма' : 'Справка'; }
+function catLabel(c){ return c==='bd' ? 'Безопасность движения' : 'Охрана труда'; }
+
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function attr(s){ return esc(s); }
+
+// ---------- список ----------
+function renderList(){
+  var arr = state.safety.slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
+  var html = '';
+  arr.forEach(function(d){
+    html += '<div class="docrow">' +
+      '<div class="info"><span class="badge '+d.type.substr(0,2)+'">'+typeLabel(d.type)+'</span>' +
+      '<span class="badge '+d.category+'">'+catLabel(d.category)+'</span> ' +
+      '<b>'+esc(d.number||'(без номера)')+'</b> <span class="muted">'+esc(d.dateLabel||d.date||'')+'</span>' +
+      '<div>'+esc(d.title||'')+'</div>' +
+      '<div class="muted">'+esc((d.tags||[]).join(' · '))+'</div></div>' +
+      '<div class="ops">' +
+      '<button class="small primary" onclick="ui.edit(\''+d.id+'\')">Править</button>' +
+      '<button class="small" onclick="ui.dup(\''+d.id+'\')">Копия</button>' +
+      '<button class="small" onclick="ui.del(\''+d.id+'\')">Удалить</button>' +
+      '</div></div>';
+  });
+  if(!arr.length) html = '<div class="muted">База пуста — создай первый документ кнопками ниже.</div>';
+  document.getElementById('doc-list').innerHTML = html;
+}
+
+// ---------- форма ----------
+function nextId(cat){
+  var yr = new Date().getFullYear();
+  var prefix = (cat==='bd'?'bd':'ot')+'-'+yr+'-';
+  var max = 0;
+  state.safety.forEach(function(d){ if(String(d.id).indexOf(prefix)===0){ var n=parseInt(String(d.id).slice(prefix.length),10); if(n>max) max=n; } });
+  return prefix + ('00'+(max+1)).slice(-3);
+}
+
+function openForm(d, isNew){
+  editing = d;
+  pristine = clone(d);
+  document.getElementById('editor-card').classList.remove('hidden');
+  document.getElementById('editor-title').textContent = (isNew?'Новый документ: ':'Редактирование: ') + typeLabel(d.type) + ' · ' + catLabel(d.category);
+  document.getElementById('editor-msg').innerHTML = '';
+  document.getElementById('editor-card').scrollIntoView({behavior:'smooth'});
+  renderForm();
+}
+
+function renderForm(){
+  var d = editing;
+  var f = '';
+  f += '<div class="grid2">' +
+    field('text','id','Код (латиница, уникальный)', d.id) +
+    field('text','number','Номер телеграммы / название', d.number) +
+    '</div>';
+  f += '<div class="grid2">' +
+    field('date','date','Дата (ГГГГ-ММ-ДД)', d.date) +
+    field('text','dateLabel','Дата как показываем', d.dateLabel) +
+    '</div>';
+  f += field('text','title','Заголовок', d.title);
+  if(d.type==='telegram') f += field('text','address','Кому (адресат)', d.address);
+  if(d.type==='spravka')  f += field('text','place','Место события', d.place);
+  f += '<div class="field"><label>Краткое описание (видно в списке)</label>' +
+       '<textarea data-f="summary">'+esc(d.summary)+'</textarea></div>';
+  f += '<div class="field"><label>Теги</label><div class="chips" id="tagchips">';
+  var set = {}; (d.tags||[]).forEach(function(t){ set[t]=1; });
+  TAGS.concat((d.tags||[]).filter(function(t){ return TAGS.indexOf(t)<0; })).forEach(function(t){
+    f += '<span class="chip'+(set[t]?' on':'')+'" data-tag="'+attr(t)+'" onclick="ui.toggleTag(this)">'+esc(t)+'</span>';
+  });
+  f += '<span class="chip add" onclick="ui.addTag()">+ свой тег</span></div></div>';
+
+  if(d.type==='telegram'){
+    f += '<h3>Случаи ('+ (d.cases||[]).length +')</h3>';
+    (d.cases||[]).forEach(function(c,i){
+      f += '<div class="case"><b>Случай '+(i+1)+'</b> <button class="small" style="float:right" onclick="ui.delCase('+i+')">Удалить случай</button>' +
+        '<div class="grid2">' + field('text','case-time','Время и дата', c.time, i) + field('text','case-place','Место', c.place, i) + '</div>' +
+        '<div class="field"><label>Что произошло</label><textarea data-f="case-text" data-i="'+i+'">'+esc(c.text)+'</textarea></div>' +
+        '<div class="field"><label>Причины — по одной в строке</label><textarea data-f="case-causes" data-i="'+i+'">'+esc((c.causes||[]).join('\n'))+'</textarea></div>' +
+        '</div>';
+    });
+    f += '<button class="small" onclick="ui.addCase()">+ Добавить случай</button>';
+  } else {
+    f += field('text','event','Что произошло (событие)', d.event);
+    f += field('text','window','Окно и предупреждение', d.window);
+    f += field('text','cause','Предварительная причина', d.cause);
+    f += '<div class="field"><label>Последствия</label><textarea data-f="consequences">'+esc(d.consequences)+'</textarea></div>';
+    f += '<h3>Характеристика участка</h3>';
+    (d.track||[]).forEach(function(r,i){
+      f += '<div class="trackrow">' +
+        '<input data-f="track-k" data-i="'+i+'" value="'+attr(r[0])+'" placeholder="Параметр">' +
+        '<input data-f="track-v" data-i="'+i+'" value="'+attr(r[1])+'" placeholder="Значение">' +
+        '<button class="small" onclick="ui.delTrack('+i+')">✕</button></div>';
+    });
+    f += '<button class="small" onclick="ui.addTrack()">+ Добавить строку</button>';
+  }
+  var el = document.getElementById('editor-form');
+  el.innerHTML = f;
+  el.querySelectorAll('input,textarea').forEach(function(node){
+    node.addEventListener('input', onField);
+    node.addEventListener('change', onField);
+  });
+}
+
+function field(kind, name, label, val, i){
+  var dataI = (i===undefined ? '' : ' data-i="'+i+'"');
+  if(kind==='textarea')
+    return '<div class="field"><label>'+esc(label)+'</label><textarea data-f="'+name+'"'+dataI+'>'+esc(val)+'</textarea></div>';
+  return '<div class="field"><label>'+esc(label)+'</label><input type="'+kind+'" data-f="'+name+'"'+dataI+' value="'+attr(val)+'"></div>';
+}
+
+function onField(e){
+  var n = e.target, f = n.getAttribute('data-f'), i = n.getAttribute('data-i');
+  if(!editing || !f) return;
+  if(f==='case-time') editing.cases[i].time = n.value;
+  else if(f==='case-place') editing.cases[i].place = n.value;
+  else if(f==='case-text') editing.cases[i].text = n.value;
+  else if(f==='case-causes') editing.cases[i].causes = n.value.split('\n').map(function(s){return s.trim();}).filter(Boolean);
+  else if(f==='track-k') editing.track[i][0] = n.value;
+  else if(f==='track-v') editing.track[i][1] = n.value;
+  else if(f==='summary') editing.summary = n.value;
+  else if(f==='consequences') editing.consequences = n.value;
+  else editing[f] = n.value;
+  if(f==='date'){
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(n.value);
+    if(m) editing.dateLabel = m[3]+'.'+m[2]+'.'+m[1];
+    var inp = document.querySelector('#editor-form input[data-f="dateLabel"]');
+    if(inp) inp.value = editing.dateLabel;
+  }
+  persist();
+}
+
+// ---------- операции ----------
+var ui = {
+  edit: function(id){ openForm(state.safety.find(function(d){return d.id===id;}), false); },
+  newBlank: function(type, cat){ var d = blank(type,cat); d.id = nextId(cat); openForm(d, true); },
+  closeEditor: function(){ editing=null; document.getElementById('editor-card').classList.add('hidden'); },
+  saveDoc: function(){
+    var errs = [];
+    if(!editing.id || !/^[a-z0-9-]+$/.test(editing.id)) errs.push('код: только латиница, цифры и дефис');
+    else if(state.safety.filter(function(d){return d.id===editing.id;}).length > 1) errs.push('код "'+editing.id+'" уже используется другим документом');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(editing.date||'')) errs.push('дата в формате ГГГГ-ММ-ДД');
+    if(!editing.title) errs.push('заголовок пуст');
+    if(!editing.summary) errs.push('краткое описание пусто');
+    if(errs.length){ document.getElementById('editor-msg').innerHTML = '<div class="err">Исправь: '+esc(errs.join('; '))+'</div>'; return; }
+    if(state.safety.indexOf(editing) < 0) state.safety.push(editing);
+    persist();
+    document.getElementById('editor-msg').innerHTML = '<div class="ok">Сохранено в браузере. Не забудь скачать data.js и залить на GitHub.</div>';
+    renderList();
+  },
+  del: function(id){
+    if(!confirm('Удалить документ из базы? Правку можно отменить только сбросом.')) return;
+    state.safety = state.safety.filter(function(d){return d.id!==id;});
+    if(editing && editing.id===id) ui.closeEditor();
+    persist(); renderList();
+  },
+  dup: function(id){
+    var src = state.safety.find(function(d){return d.id===id;});
+    var c = clone(src); c.id = nextId(c.category); c.number = (c.number||'') + ' (копия)';
+    openForm(c, true);
+  },
+  toggleTag: function(el){
+    var t = el.getAttribute('data-tag');
+    editing.tags = editing.tags || [];
+    var i = editing.tags.indexOf(t);
+    if(i<0) editing.tags.push(t); else editing.tags.splice(i,1);
+    el.classList.toggle('on');
+    persist();
+  },
+  addTag: function(){
+    var t = prompt('Новый тег (лучше из словаря):');
+    if(!t) return; t = t.trim();
+    if(t && TAGS.indexOf(t)<0) TAGS.push(t);
+    if(t && editing.tags.indexOf(t)<0){ editing.tags.push(t); persist(); renderForm(); }
+  },
+  addCase: function(){ editing.cases.push({time:'',place:'',text:'',causes:[]}); persist(); renderForm(); },
+  delCase: function(i){ editing.cases.splice(i,1); persist(); renderForm(); },
+  addTrack: function(){ editing.track.push(['','']); persist(); renderForm(); },
+  delTrack: function(i){ editing.track.splice(i,1); persist(); renderForm(); },
+
+  addFree: function(){ state.free.push({title:'',meta:'',summary:''}); persist(); renderFree(); },
+  addFreq: function(){ state.freq.push({title:'',meta:''}); persist(); renderFreq(); },
+
+  exportFile: function(){
+    var head =
+'// ============================================================\n'+
+'// Путеец — данные приложения\n'+
+'// Этот файл общий для главной страницы (index.html) и раздела\n'+
+'// «Безопасность движения» (safety.html). Собран редактором.\n'+
+'//\n'+
+'// Поля SAFETY_DOCS:\n'+
+'//   id       — уникальный код (латиница, без пробелов)\n'+
+'//   category — \'bd\' (безопасность движения) или \'ot\' (охрана труда)\n'+
+'//   type     — \'telegram\' или \'spravka\'\n'+
+'//   number   — номер телеграммы или «Оперативная справка»\n'+
+'//   date     — дата ГГГГ-ММ-ДД (сортировка); dateLabel — как показываем\n'+
+'//   tags     — теги из общего словаря\n'+
+'// ============================================================\n';
+    var js = head + '\nconst FREE_DOCS = ' + JSON.stringify(state.free, null, 2) + ';\n\n' +
+      'const FREQUENT_DOCS = ' + JSON.stringify(state.freq, null, 2) + ';\n\n' +
+      'const SAFETY_DOCS = ' + JSON.stringify(state.safety, null, 2) + ';\n';
+    var blob = new Blob([js], {type:'text/javascript;charset=utf-8'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'data.js';
+    document.body.appendChild(a); a.click(); a.remove();
+    document.getElementById('export-msg').innerHTML = '<div class="ok">Файл data.js скачан. Загрузи его в репозиторий: Add file → Upload files → Commit changes.</div>';
+  },
+
+  resetAll: function(){
+    if(!confirm('Убрать все правки и вернуться к базе с сайта? Скачанные ранее data.js это не отменит.')) return;
+    localStorage.removeItem(LS_KEY);
+    editing = null;
+    document.getElementById('editor-card').classList.add('hidden');
+    document.getElementById('banner').innerHTML = '';
+    boot();
+  }
+};
+window.ui = ui;
+
+// ---------- бесплатные и частые ----------
+function renderFree(){
+  var h = '';
+  state.free.forEach(function(d,i){
+    h += '<div class="docrow"><div class="info" style="flex:3">' +
+      '<input data-f="free-title" data-i="'+i+'" value="'+attr(d.title)+'" placeholder="Название" style="width:100%;font:inherit;font-weight:600;padding:6px 8px;border:1px solid var(--line);border-radius:8px">' +
+      '<input data-f="free-meta" data-i="'+i+'" value="'+attr(d.meta)+'" placeholder="Реквизиты (редакция, № приказа)" style="width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:4px">' +
+      '<textarea data-f="free-summary" data-i="'+i+'" placeholder="Краткое описание" style="width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:4px;min-height:48px">'+esc(d.summary)+'</textarea>' +
+      '</div><div class="ops"><button class="small" onclick="ui.delFree('+i+')">✕</button></div></div>';
+  });
+  document.getElementById('free-list').innerHTML = h;
+  document.getElementById('free-list').querySelectorAll('input,textarea').forEach(function(n){
+    n.addEventListener('input', function(){
+      var i = +n.getAttribute('data-i');
+      var f = n.getAttribute('data-f').slice(5);
+      state.free[i][f] = n.value; persist();
+    });
+  });
+}
+function renderFreq(){
+  var h = '';
+  state.freq.forEach(function(d,i){
+    h += '<div class="docrow"><div class="info" style="flex:3">' +
+      '<input data-f="freq-title" data-i="'+i+'" value="'+attr(d.title)+'" placeholder="Название" style="width:100%;font:inherit;font-weight:600;padding:6px 8px;border:1px solid var(--line);border-radius:8px">' +
+      '<input data-f="freq-meta" data-i="'+i+'" value="'+attr(d.meta)+'" placeholder="Реквизиты" style="width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:4px">' +
+      '</div><div class="ops"><button class="small" onclick="ui.delFreq('+i+')">✕</button></div></div>';
+  });
+  document.getElementById('freq-list').innerHTML = h;
+  document.getElementById('freq-list').querySelectorAll('input').forEach(function(n){
+    n.addEventListener('input', function(){
+      var i = +n.getAttribute('data-i');
+      var f = n.getAttribute('data-f').slice(5);
+      state.freq[i][f] = n.value; persist();
+    });
+  });
+}
+ui.delFree = function(i){ if(confirm('Удалить бесплатный документ?')){ state.free.splice(i,1); persist(); renderFree(); } };
+ui.delFreq = function(i){ if(confirm('Удалить документ?')){ state.freq.splice(i,1); persist(); renderFreq(); } };
+
+boot();
+</script>
+</body>
+</html>
