@@ -2,7 +2,7 @@
 // Путеец — service worker: офлайн-режим (стратегия Network-First)
 // Версия кеша: putees-v12
 // ============================================================
-const CACHE = 'putees-v12';
+const CACHE = 'putees-v13';
 const ASSETS = [
   './', './index.html', './safety.html', './editor.html', './doc-viewer.html',
   './style.css', './data.js', './app.js', './safety.js', './pwa.js',
@@ -27,6 +27,9 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
+
+  // внутри self.addEventListener('fetch', ...) — первым делом:
+  if (e.request.url.includes('mc.yandex.ru')) return;
   if (e.request.method !== 'GET') return;
 
   e.respondWith(
