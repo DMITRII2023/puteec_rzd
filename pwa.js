@@ -24,8 +24,13 @@
   window.addEventListener('offline', function () { showBanner(true); });
   showBanner(!navigator.onLine);
 
+  // Приложение уже открыто как установленное — кнопку не показываем
+  const standalone = window.matchMedia('(display-mode: standalone)').matches ||
+                     window.navigator.standalone === true;
+
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
+    if (standalone) return;
     const header = document.querySelector('.user-status');
     if (!header || document.getElementById('install-btn')) return;
     const btn = document.createElement('button');
@@ -34,9 +39,33 @@
     btn.className = 'btn ghost';
     btn.textContent = 'Установить';
     btn.addEventListener('click', function () {
-      btn.textContent = 'Установлено';
-      e.prompt();
+      btn.disabled = true;
+      // Промис разрешается выбором пользователя в системном окне:
+      // outcome === 'accepted' — согласился, 'dismissed' — отказался
+      e.prompt().then(function (choice) {
+        if (choice && choice.outcome === 'accepted') {
+          btn.textContent = 'Установлено';
+        } else {
+          // Отказ — возвращаем кнопку в рабочее состояние
+          btn.textContent = 'Установить';
+          btn.disabled = false;
+        }
+      }).catch(function () {
+        // Браузер не смог показать окно — тоже возвращаем кнопку
+        btn.textContent = 'Установить';
+        btn.disabled = false;
+      });
     });
     header.insertBefore(btn, header.firstChild);
+  });
+
+  // Установка состоялась — фиксируем состояние кнопки независимо
+  // от того, через какой клик она произошла
+  window.addEventListener('appinstalled', function () {
+    const btn = document.getElementById('install-btn');
+    if (btn) {
+      btn.textContent = 'Установлено';
+      btn.disabled = true;
+    }
   });
 })();
